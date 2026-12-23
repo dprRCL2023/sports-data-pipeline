@@ -1,0 +1,17 @@
+version: 2
+
+sources:
+  - name: raw_cricket
+    description: >
+      Cricsheet ball-by-ball data reduced at load time to one row per match and per innings
+      (Open Data Commons Attribution License v1.0; changes indicated in NOTICE.md).
+    schema: raw_cricket
+    loaded_at_field: _loaded_at
+    freshness:
+      warn_after: {count: 2, period: day}
+      error_after: {count: 7, period: day}
+    tables:
+      - name: matches
+        description: One row per match (header information, toss, result).
+      - name: innings
+        description: One row per innings with runs, wickets and legal balls counted from the deliveries.

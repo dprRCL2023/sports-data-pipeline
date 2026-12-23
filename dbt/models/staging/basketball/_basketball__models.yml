@@ -1,0 +1,48 @@
+version: 2
+
+models:
+  - name: stg_basketball__games
+    description: >
+      One row per NBA or ABA game, 1946-47 to 2014-15. Built from the two-rows-per-game
+      source by keeping the home row. Neutral-site games are flagged and kept.
+    data_tests:
+      - volume_check:
+          arguments:
+            min_real: 60000
+            min_synthetic: 10
+    columns:
+      - name: game_id
+        data_tests: [not_null, unique]
+      - name: league
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [NBA, ABA]
+      - name: season
+        data_tests:
+          - not_null
+          - value_between:
+              arguments: {min_value: 1947, max_value: 2100}
+      - name: game_date
+        data_tests: [not_null]
+      - name: home_score
+        data_tests:
+          - not_null
+          - value_between:
+              arguments: {min_value: 0, max_value: 200}
+      - name: away_score
+        data_tests:
+          - not_null
+          - value_between:
+              arguments: {min_value: 0, max_value: 200}
+      - name: winner_side
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [home, away]
+      - name: home_win_forecast
+        description: Elo-based probability that the home team wins (before the game).
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}

@@ -1,0 +1,59 @@
+version: 2
+
+models:
+  - name: stg_cricket__matches
+    description: One row per cricket match (Tests, one-day, T20, men and women, international and domestic leagues).
+    data_tests:
+      - volume_check:
+          arguments:
+            min_real: 20000
+            min_synthetic: 5
+    columns:
+      - name: match_id
+        data_tests: [not_null, unique]
+      - name: start_date
+        data_tests: [not_null]
+      - name: season
+        data_tests:
+          - value_between:
+              arguments: {min_value: 1870, max_value: 2100}
+      - name: format_group
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [test, odi, t20, other]
+      - name: gender
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [male, female]
+      - name: team_1
+        data_tests: [not_null]
+      - name: team_2
+        data_tests: [not_null]
+  - name: stg_cricket__innings
+    description: One row per innings, with totals counted from the deliveries.
+    data_tests:
+      - volume_check:
+          arguments:
+            min_real: 40000
+            min_synthetic: 5
+      - unique_combination:
+          arguments:
+            columns: [match_id, innings_no]
+    columns:
+      - name: match_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_cricket__matches')
+                field: match_id
+      - name: runs
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1100}
+      - name: wickets
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 10}

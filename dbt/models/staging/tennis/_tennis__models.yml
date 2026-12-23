@@ -1,0 +1,76 @@
+version: 2
+models:
+- name: stg_tennis__matches
+  description: One row per charted professional match (valid rows only, deduplicated on match_id).
+  data_tests:
+  - volume_check:
+      arguments:
+        min_real: 5000
+        min_synthetic: 10
+  columns:
+  - name: match_id
+    description: Natural key from the source (date, tour, tournament, round, players).
+    data_tests: [not_null, unique]
+  - name: gender
+    data_tests:
+    - not_null
+    - accepted_values:
+        arguments:
+          values: [M, W]
+  - name: match_date
+    data_tests: [not_null]
+  - name: season
+    data_tests:
+    - not_null
+    - value_between:
+        arguments:
+          min_value: 1960
+          max_value: 2100
+  - name: player_1
+    data_tests: [not_null]
+  - name: player_2
+    data_tests: [not_null]
+  - name: surface
+    data_tests:
+    - accepted_values:
+        arguments:
+          values: [Hard, Clay, Grass, Carpet]
+  - name: best_of
+    data_tests:
+    - accepted_values:
+        arguments:
+          values: [3, 5]
+          quote: false
+- name: stg_tennis__matches_rejected
+  description: 'Raw rows refused by the staging rules: malformed lines and repeated match_id (column reject_reason). Kept for audit;
+    the reject rate is monitored by the singular test `assert_tennis_reject_rate_below_2_percent`.
+
+    '
+- name: stg_tennis__match_player_stats
+  description: One row per (match, player), totals over all sets.
+  data_tests:
+  - volume_check:
+      arguments:
+        min_real: 20000
+        min_synthetic: 10
+  - unique_combination:
+      arguments:
+        columns: [match_id, player]
+  columns:
+  - name: match_id
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('stg_tennis__matches')
+          field: match_id
+        config:
+          severity: warn
+  - name: player
+    data_tests: [not_null]
+  - name: serve_points
+    data_tests:
+    - value_between:
+        arguments:
+          min_value: 0
+          max_value: 500

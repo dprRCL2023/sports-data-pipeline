@@ -1,0 +1,19 @@
+version: 2
+
+sources:
+  - name: raw_nfl
+    description: Raw nflverse schedule and team files (CC BY 4.0), loaded as text by `ingestion/nfl.py`.
+    schema: raw_nfl
+    loaded_at_field: _loaded_at
+    freshness:
+      warn_after: {count: 2, period: day}
+      error_after: {count: 7, period: day}
+    tables:
+      - name: games
+        description: One row per scheduled or played NFL game (since 1999).
+      - name: teams
+        description: Team reference table (code, name, conference, division).
+      - name: players
+        description: One row per player (birth date, position, rookie and last season).
+      - name: player_season_stats
+        description: Regular-season totals per player and season, 1999 on (nflfastR calculate_stats).

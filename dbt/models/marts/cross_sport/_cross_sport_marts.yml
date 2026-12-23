@@ -1,0 +1,60 @@
+version: 2
+
+models:
+  - name: mart_saisons_tous_sports
+    description: >
+      One row per (sport, season), same indicators for tennis, NFL, baseball, basketball, hockey and
+      cricket. Built from the unified match grain `int_matchs_tous_sports`. Scope differs by sport:
+      NFL counts played games of all types, baseball the regular-season game logs, basketball NBA
+      games, hockey played NHL games, cricket every Cricsheet match, tennis ATP/WTA main tour and
+      ATP Challenger matches. matchs_par_entite = matches played per player or team.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [sport, season]
+      - volume_check:
+          arguments:
+            min_real: 250
+            min_synthetic: 4
+    columns:
+      - name: sport
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [tennis, nfl, baseball, basketball, hockey, cricket]
+      - name: season
+        data_tests: [not_null]
+      - name: nb_matchs
+        data_tests:
+          - not_null
+          - value_between:
+              arguments: {min_value: 1, max_value: 1000000}
+      - name: matchs_par_entite
+        data_tests:
+          - not_null
+          - value_between:
+              arguments: {min_value: 0, max_value: 1000}
+  - name: mart_statut_sports
+    description: >
+      One row per sport: volume, seasons covered and last load time of the raw data. Feeds the home
+      page of the web application, which cannot read staging or raw tables.
+    data_tests:
+      - volume_check:
+          arguments:
+            min_real: 7
+            min_synthetic: 7
+    columns:
+      - name: sport
+        data_tests:
+          - not_null
+          - unique
+          - accepted_values:
+              arguments:
+                values: [tennis, nfl, baseball, basketball, hockey, f1, cricket]
+      - name: row_count
+        data_tests:
+          - value_between:
+              arguments: {min_value: 1, max_value: 100000000}
+      - name: loaded_at
+        data_tests: [not_null]

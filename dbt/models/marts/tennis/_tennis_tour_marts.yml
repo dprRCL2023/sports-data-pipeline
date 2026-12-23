@@ -1,0 +1,43 @@
+version: 2
+
+models:
+  - name: mart_tennis_tour_saisons
+    description: One row per tour, circuit and season (ATP and WTA main tour, ATP Challenger).
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [tour, circuit, season]
+      - volume_check:
+          arguments:
+            min_real: 100
+            min_synthetic: 1
+    columns:
+      - name: matches
+        data_tests:
+          - value_between:
+              arguments: {min_value: 1, max_value: 20000}
+      - name: ace_rate
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 0.3}
+      - name: first_serve_in_rate
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+      - name: better_ranked_win_rate
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+  - name: mart_tennis_tour_joueurs
+    description: One row per tour and player, with record and career span.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [tour, player_id]
+    columns:
+      - name: player_id
+        data_tests: [not_null]
+      - name: win_rate
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}

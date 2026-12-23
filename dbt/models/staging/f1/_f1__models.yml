@@ -1,0 +1,91 @@
+version: 2
+
+models:
+  - name: stg_f1__races
+    description: One row per Formula 1 Grand Prix (world championship), 1950 on.
+    data_tests:
+      - volume_check:
+          arguments:
+            min_real: 1000
+            min_synthetic: 4
+    columns:
+      - name: race_id
+        data_tests: [not_null, unique]
+      - name: season
+        data_tests:
+          - not_null
+          - value_between:
+              arguments: {min_value: 1950, max_value: 2100}
+      - name: race_date
+        data_tests: [not_null]
+  - name: stg_f1__results
+    description: One row per driver and race.
+    data_tests:
+      - volume_check:
+          arguments:
+            min_real: 25000
+            min_synthetic: 10
+      - unique_combination:
+          arguments:
+            columns: [race_id, driver_id, position]
+    columns:
+      - name: race_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_f1__races')
+                field: race_id
+      - name: driver_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_f1__drivers')
+                field: driver_id
+      - name: constructor_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_f1__constructors')
+                field: constructor_id
+      - name: position
+        data_tests:
+          - value_between:
+              arguments: {min_value: 1, max_value: 40}
+      - name: points
+        data_tests:
+          - not_null
+          - value_between:
+              arguments: {min_value: 0, max_value: 50}
+  - name: stg_f1__drivers
+    description: Driver reference table.
+    columns:
+      - name: driver_id
+        data_tests: [not_null, unique]
+      - name: date_of_birth
+        data_tests:
+          - value_between:
+              arguments: {min_value: "'1850-01-01'", max_value: "'2015-12-31'"}
+  - name: stg_f1__constructors
+    description: Constructor reference table.
+    columns:
+      - name: constructor_id
+        data_tests: [not_null, unique]
+  - name: stg_f1__driver_standings
+    description: Final drivers' championship standings per season.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [season, driver_id]
+    columns:
+      - name: season
+        data_tests: [not_null]
+      - name: driver_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_f1__drivers')
+                field: driver_id

@@ -1,0 +1,197 @@
+# Sports data pipeline: PostgreSQL warehouse + Airflow (LocalExecutor) + dbt.
+# Every published port is bound to 127.0.0.1 (nothing is exposed to the network).
+# Passwords come from .env (see .env.example).
+
+x-airflow-common: &airflow-common
+  build:
+    context: .
+    dockerfile: docker/airflow/Dockerfile
+  image: sports-pipeline-airflow:local
+  environment: &airflow-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD:?set it in .env}@airflow-db:5432/airflow
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+    AIRFLOW__CORE__PARALLELISM: "16"
+    AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "false"
+    PYTHONPATH: /opt/airflow
+    DATA_DIR: /opt/airflow/data
+    WAREHOUSE_HOST: warehouse
+    WAREHOUSE_PORT: "5432"
+    WAREHOUSE_DB: ${WAREHOUSE_DB:-warehouse}
+    WAREHOUSE_USER: ${WAREHOUSE_USER:-sports}
+    WAREHOUSE_PASSWORD: ${WAREHOUSE_PASSWORD:?set it in .env}
+    BASEBALL_YEARS: ${BASEBALL_YEARS:-}
+    BASEBALL_FROM_YEAR: ${BASEBALL_FROM_YEAR:-1871}
+    TENNIS_FROM_YEAR: ${TENNIS_FROM_YEAR:-1968}
+    NFL_STATS_FROM_YEAR: ${NFL_STATS_FROM_YEAR:-1999}
+    F1_FROM_YEAR: ${F1_FROM_YEAR:-1950}
+    DBT_PROFILES_DIR: /opt/airflow/dbt
+  volumes:
+    - ./airflow/dags:/opt/airflow/dags:ro
+    - ./ingestion:/opt/airflow/ingestion:ro
+    - ./scripts:/opt/airflow/scripts:ro
+    - ./dbt:/opt/airflow/dbt:ro
+    - airflow_logs:/opt/airflow/logs
+    - pipeline_data:/opt/airflow/data
+
+services:
+  warehouse:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${WAREHOUSE_USER:-sports}
+      POSTGRES_PASSWORD: ${WAREHOUSE_PASSWORD:?set it in .env}
+      POSTGRES_DB: ${WAREHOUSE_DB:-warehouse}
+    ports:
+      - "127.0.0.1:${WAREHOUSE_PORT:-5433}:5432"
+    volumes:
+      - warehouse_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${WAREHOUSE_USER:-sports} -d ${WAREHOUSE_DB:-warehouse}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  airflow-db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: ${AIRFLOW_DB_PASSWORD:?set it in .env}
+      POSTGRES_DB: airflow
+    volumes:
+      - airflow_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow -d airflow"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  airflow-init:
+    <<: *airflow-common
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        airflow db migrate &&
+        { airflow users list --output plain | grep -qw "$${AIRFLOW_ADMIN_USER}" ||
+          airflow users create --username "$${AIRFLOW_ADMIN_USER}" --password "$${AIRFLOW_ADMIN_PASSWORD}" \
+            --firstname Admin --lastname Local --role Admin --email admin@example.invalid; }
+    environment:
+      <<: *airflow-env
+      AIRFLOW_ADMIN_USER: ${AIRFLOW_ADMIN_USER:-admin}
+      AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:?set it in .env}
+    depends_on:
+      airflow-db:
+        condition: service_healthy
+    restart: "no"
+
+  airflow-webserver:
+    <<: *airflow-common
+    command: webserver
+    ports:
+      - "127.0.0.1:${AIRFLOW_WEB_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+      warehouse:
+        condition: service_healthy
+      airflow-db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  airflow-scheduler:
+    <<: *airflow-common
+    command: scheduler
+    healthcheck:
+      test: ["CMD-SHELL", 'airflow jobs check --job-type SchedulerJob --hostname "$${HOSTNAME}"']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    depends_on:
+      airflow-init:
+        condition: service_completed_successfully
+      warehouse:
+        condition: service_healthy
+      airflow-db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Read-only role for the web application: it can only SELECT on marts, analyses and meta
+  # (the grants are given by dbt after each run). Idempotent: safe to run again.
+  app-init:
+    image: postgres:16
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        PGPASSWORD="$${WAREHOUSE_PASSWORD}" psql -h warehouse -U "$${WAREHOUSE_USER}" -d "$${WAREHOUSE_DB}" \
+          -v ON_ERROR_STOP=1 -v pw="$${APP_DB_PASSWORD}" <<'SQL'
+        select 'create role sports_app login' where not exists (select from pg_roles where rolname = 'sports_app') \gexec
+        alter role sports_app with login password :'pw';
+        alter role sports_app set default_transaction_read_only = on;
+        alter role sports_app set statement_timeout = '8s';
+        SQL
+    environment:
+      WAREHOUSE_DB: ${WAREHOUSE_DB:-warehouse}
+      WAREHOUSE_USER: ${WAREHOUSE_USER:-sports}
+      WAREHOUSE_PASSWORD: ${WAREHOUSE_PASSWORD:?set it in .env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set it in .env}
+    depends_on:
+      warehouse:
+        condition: service_healthy
+    restart: "no"
+
+  # Read-only web application on http://127.0.0.1:8000 (not exposed on the network).
+  app:
+    build:
+      context: .
+      dockerfile: docker/app/Dockerfile
+    image: sports-pipeline-app:local
+    environment:
+      WAREHOUSE_HOST: warehouse
+      WAREHOUSE_PORT: "5432"
+      WAREHOUSE_DB: ${WAREHOUSE_DB:-warehouse}
+      APP_DB_USER: sports_app
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set it in .env}
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      app-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Stand-alone dbt, not started by `up`:  docker compose run --rm dbt build
+  dbt:
+    profiles: ["tools"]
+    build:
+      context: .
+      dockerfile: docker/dbt/Dockerfile
+    image: sports-pipeline-dbt:local
+    environment:
+      WAREHOUSE_HOST: warehouse
+      WAREHOUSE_PORT: "5432"
+      WAREHOUSE_DB: ${WAREHOUSE_DB:-warehouse}
+      WAREHOUSE_USER: ${WAREHOUSE_USER:-sports}
+      WAREHOUSE_PASSWORD: ${WAREHOUSE_PASSWORD:?set it in .env}
+    volumes:
+      - ./dbt:/dbt:ro
+    depends_on:
+      warehouse:
+        condition: service_healthy
+
+volumes:
+  warehouse_data:
+  airflow_db_data:
+  airflow_logs:
+  pipeline_data:

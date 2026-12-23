@@ -1,0 +1,54 @@
+version: 2
+models:
+- name: mart_tennis_saisons_surfaces
+  description: Charted matches per season, tour and surface.
+  data_tests:
+  - unique_combination:
+      arguments:
+        columns: [season, gender, surface]
+      config:
+        where: surface is not null
+  columns:
+  - name: season
+    data_tests: [not_null]
+  - name: nb_matches
+    data_tests:
+    - not_null
+    - value_between:
+        arguments:
+          min_value: 1
+          max_value: 100000
+  - name: share_of_season
+    data_tests:
+    - value_between:
+        arguments:
+          min_value: 0
+          max_value: 1
+- name: mart_tennis_joueurs
+  description: One row per player and tour with charted matches and serve profile.
+  data_tests:
+  - unique_combination:
+      arguments:
+        columns: [gender, player]
+  columns:
+  - name: player
+    data_tests: [not_null]
+  - name: nb_matches
+    data_tests:
+    - not_null
+    - value_between:
+        arguments:
+          min_value: 1
+          max_value: 5000
+  - name: ace_rate
+    data_tests:
+    - value_between:
+        arguments:
+          min_value: 0
+          max_value: 1
+  - name: first_serve_in_rate
+    data_tests:
+    - value_between:
+        arguments:
+          min_value: 0
+          max_value: 1

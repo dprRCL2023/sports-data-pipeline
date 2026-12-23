@@ -1,0 +1,43 @@
+version: 2
+
+models:
+  - name: stg_hockey__games
+    description: One row per NHL game, 2010-11 on. Future games are kept with is_played = false.
+    data_tests:
+      - volume_check:
+          arguments:
+            min_real: 15000
+            min_synthetic: 10
+    columns:
+      - name: game_id
+        data_tests: [not_null, unique]
+      - name: season
+        data_tests:
+          - not_null
+          - value_between:
+              arguments: {min_value: 2010, max_value: 2100}
+      - name: game_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [R, P]
+      - name: game_date
+        data_tests: [not_null]
+      - name: home_team
+        data_tests: [not_null]
+      - name: away_team
+        data_tests: [not_null]
+      - name: home_score
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 25}
+      - name: away_score
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 25}
+      - name: winner_side
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [home, away]

@@ -1,0 +1,3 @@
+# Runtime dependencies of the ingestion layer
+requests==2.34.2
+psycopg2-binary==2.9.13

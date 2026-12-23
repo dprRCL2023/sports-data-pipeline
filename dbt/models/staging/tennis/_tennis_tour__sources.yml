@@ -1,0 +1,19 @@
+version: 2
+
+sources:
+  - name: raw_tennis_tour
+    description: >
+      Tour-level tennis results by Jeff Sackmann (Tennis Abstract), CC BY-NC-SA 4.0:
+      ATP main tour 1968+, WTA main tour 1968+, ATP Challenger and qualifying 1978+, and the
+      player tables. Read from an unmodified archive because the original repositories were
+      removed from GitHub. Same schema as the Match Charting Project tables.
+    schema: raw_tennis
+    loaded_at_field: _loaded_at
+    freshness:
+      warn_after: {count: 2, period: day}
+      error_after: {count: 7, period: day}
+    tables:
+      - name: tour_matches
+        description: One row per match; the file name carries the tour and the circuit.
+      - name: tour_players
+        description: One row per player and tour (ATP and WTA identifiers overlap).

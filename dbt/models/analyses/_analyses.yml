@@ -1,0 +1,101 @@
+version: 2
+
+models:
+  - name: an_01_avantage_domicile
+    description: "Analyse 01. Taux de victoires à domicile par sport et par décennie (NFL, baseball, NBA, NHL), saison régulière, hors sites neutres et nuls."
+    columns:
+      - name: sport
+        data_tests: [not_null]
+      - name: home_win_rate
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0.3, max_value: 0.8}
+  - name: an_02_evolution_scoring
+    description: "Analyse 02. Score total moyen par match et par saison, avec un indice 100 = moyenne du sport."
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [sport, season]
+    columns:
+      - name: scoring_index
+        data_tests:
+          - value_between:
+              arguments: {min_value: 20, max_value: 300}
+  - name: an_03_saisonnalite
+    description: "Analyse 03. Part des matchs de chaque mois, par sport (six sports à deux camps et la Formule 1)."
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [sport, month_no]
+    columns:
+      - name: month_no
+        data_tests:
+          - value_between:
+              arguments: {min_value: 1, max_value: 12}
+      - name: share
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+  - name: an_04_equilibre_competitif
+    description: "Analyse 04. Écart type des pourcentages de victoires des équipes, comparé à l'écart théorique d'un sport sans différence de niveau."
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [sport, season]
+    columns:
+      - name: balance_ratio
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 10}
+  - name: an_05_regularite_champions
+    description: "Analyse 05. Concentration des titres et plus longue série de titres consécutifs, par compétition (ex æquo listés, un seul champion par saison)."
+    columns:
+      - name: competition
+        data_tests: [not_null, unique]
+      - name: top_share
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+  - name: an_06_age_pic
+    description: "Analyse 06. Performance relative à la propre moyenne de carrière du joueur, par âge, pour six populations."
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [population, age]
+  - name: an_07_favoris
+    description: "Analyse 07. Part des matchs gagnés par le favori (classement, handicap ou prévision Elo selon le sport)."
+    columns:
+      - name: favorite_win_rate
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0.4, max_value: 1}
+  - name: an_08_marges_serrees
+    description: "Analyse 08. Part des matchs décidés à un coup de score près, écart relatif moyen et part des nuls."
+    columns:
+      - name: close_game_share
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+  - name: an_09_tennis_service
+    description: "Analyse 09. Taux d'aces et de premières balles par décennie et surface."
+  - name: an_10_f1_pole_et_fiabilite
+    description: "Analyse 10. Formule 1 : victoires depuis la pole et taux de finisseurs par décennie."
+    columns:
+      - name: decade
+        data_tests: [not_null, unique]
+  - name: an_11_cricket_toss_et_batting_first
+    description: "Analyse 11. Cricket : vainqueur du toss et équipe qui frappe en premier, taux de victoire par format."
+  - name: an_12_longevite_carrieres
+    description: "Analyse 12. Durée de carrière (saisons) pour des joueurs retirés, par sport."
+    columns:
+      - name: median_seasons
+        data_tests:
+          - value_between:
+              arguments: {min_value: 1, max_value: 40}
+  - name: analysis_conclusions
+    description: "Une phrase de conclusion par analyse, calculée par SQL à partir des tables an_* (aucun chiffre écrit à la main)."
+    columns:
+      - name: analysis_id
+        data_tests: [not_null, unique]
+      - name: conclusion
+        data_tests: [not_null]

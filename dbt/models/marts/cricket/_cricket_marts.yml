@@ -1,0 +1,41 @@
+version: 2
+
+models:
+  - name: mart_cricket_saisons
+    description: One row per year, format group and gender.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [season, format_group, gender]
+      - volume_check:
+          arguments:
+            min_real: 100
+            min_synthetic: 1
+    columns:
+      - name: season
+        data_tests: [not_null]
+      - name: matches
+        data_tests:
+          - value_between:
+              arguments: {min_value: 1, max_value: 5000}
+      - name: toss_winner_win_rate
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+      - name: bat_first_win_rate
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+  - name: mart_cricket_equipes
+    description: Record of each international team per format group and gender.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [team, format_group, gender]
+    columns:
+      - name: team
+        data_tests: [not_null]
+      - name: win_rate
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}

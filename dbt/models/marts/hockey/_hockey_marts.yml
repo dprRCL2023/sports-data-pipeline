@@ -1,0 +1,34 @@
+version: 2
+
+models:
+  - name: mart_hockey_saisons
+    description: One row per NHL season (2010-11 on), played games only.
+    data_tests:
+      - volume_check:
+          arguments:
+            min_real: 10
+            min_synthetic: 1
+    columns:
+      - name: season
+        data_tests: [not_null, unique]
+      - name: avg_total_goals
+        data_tests:
+          - value_between:
+              arguments: {min_value: 3, max_value: 9}
+      - name: home_win_rate
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+  - name: mart_hockey_equipes_saisons
+    description: Regular-season record per NHL team and season.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [season, team]
+    columns:
+      - name: team
+        data_tests: [not_null]
+      - name: win_pct
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}

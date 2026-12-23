@@ -1,0 +1,24 @@
+# Secrets and local settings
+.env
+
+# Downloaded data: NEVER committed (licences, see NOTICE.md)
+data/
+*.csv
+*.TXT
+*.zip
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# dbt
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+
+dbt/.user.yml
+.env.*
+!.env.example

@@ -1,0 +1,50 @@
+version: 2
+
+models:
+  - name: int_matchs_tous_sports
+    description: >
+      Unified "one row per played match" view over tennis, NFL, baseball, basketball, hockey and
+      cricket. Same columns for every sport; entities are prefixed with the sport. Scope:
+      tennis tour and Challenger matches (no qualifying, no walkover), NFL played games of all
+      types, baseball regular season, NBA (no ABA), NHL played games, cricket matches.
+    columns:
+      - name: sport
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [tennis, nfl, baseball, basketball, hockey, cricket]
+      - name: season
+        data_tests: [not_null]
+      - name: match_key
+        data_tests: [not_null]
+      - name: match_date
+        data_tests: [not_null]
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [sport, match_key]
+  - name: int_matchs_equipes
+    description: >
+      Unified "one played game between two teams, one at home" view over NFL, baseball, basketball
+      and hockey. Used by the home-advantage, scoring and parity analyses.
+    columns:
+      - name: sport
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [nfl, baseball, basketball, hockey]
+      - name: phase
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [regular, playoff]
+      - name: home_score
+        data_tests: [not_null]
+      - name: away_score
+        data_tests: [not_null]
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [sport, match_key]
