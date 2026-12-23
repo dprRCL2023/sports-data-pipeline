@@ -112,6 +112,9 @@ jobs:
           for path in /api/health /api/overview /api/quality /api/lineage /api/analyses /api/explore/nfl/saisons /; do
             curl -sf "http://127.0.0.1:8000$path" > /dev/null || { echo "FAILED: $path"; exit 1; }
           done
+          # integration tests of the application (every catalogue table, analysis and metric, the
+          # read-only role), adapted to the small synthetic warehouse by APP_DATA=synthetic
+          APP_INTEGRATION=1 APP_DATA=synthetic pytest -q tests/test_app_integration.py
           # the role must not be able to write
           if psql "postgresql://sports_app:ci-only-app-password@127.0.0.1:5432/warehouse_synthetic" -c "create table marts.nope (i int)" 2>/dev/null; then
             echo "the application role can write"; exit 1

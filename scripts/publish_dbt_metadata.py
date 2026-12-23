@@ -52,7 +52,11 @@ def extract(manifest: dict, run_results: dict) -> tuple[list[tuple], list[tuple]
             if parent.split(".")[0] in ("model", "source"):
                 edges.append((_name(parent), _name(unique_id)))
     run_at = run_results.get("metadata", {}).get("generated_at")
-    tests = []
+    tests: list[tuple] = []
+    # `dbt docs generate` rewrites run_results.json with a fake `success` for every test:
+    # only the results of a build or a test run are real.
+    if run_results.get("args", {}).get("which") not in ("build", "test"):
+        return nodes, edges, tests
     for res in run_results.get("results", []):
         node = nodes_by_id.get(res["unique_id"])
         if node is None or node["resource_type"] != "test":

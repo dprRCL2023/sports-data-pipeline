@@ -1,7 +1,11 @@
 """Master DAG: runs the seven sport DAGs, then the cross-sport mart and the analyses.
 
     trigger_tennis ... trigger_cricket (7 sports)
-        >-- all must succeed --> dbt_cross_sport --> dbt_analyses --> dbt_docs --> publish_dbt_metadata
+        >-- all must succeed --> dbt_cross_sport --> publish_dbt_metadata_cross --> dbt_analyses
+        --> publish_dbt_metadata --> dbt_docs
+
+`dbt docs generate` rewrites run_results.json (every test shows as `success`), so the test
+results are published after each build, before the docs step.
 
 The sport DAGs run in parallel as far as the Airflow parallelism (16 in docker-compose.yml)
 allows: the 7 waiting triggers hold 7 slots, which leaves 9 for the tasks of the sport DAGs.
@@ -54,13 +58,18 @@ with DAG(
         task_id="dbt_analyses",
         bash_command=dbt_command("build --select tag:analyses --indirect-selection eager", "master"),
     )
-    docs = BashOperator(
-        task_id="dbt_docs",
-        bash_command=dbt_command("docs generate", "master"),
+    # Test results are published right after each build: `dbt docs generate` overwrites
+    # run_results.json (and the publisher ignores results that do not come from build/test).
+    publish_cross = BashOperator(
+        task_id="publish_dbt_metadata_cross",
+        bash_command="cd /opt/airflow && python scripts/publish_dbt_metadata.py /tmp/dbt_target/master",
     )
-    # After `docs generate` the manifest is complete: publish lineage and test results for the web app.
     publish = BashOperator(
         task_id="publish_dbt_metadata",
         bash_command="cd /opt/airflow && python scripts/publish_dbt_metadata.py /tmp/dbt_target/master",
     )
-    triggers >> cross >> analyses >> docs >> publish
+    docs = BashOperator(
+        task_id="dbt_docs",
+        bash_command=dbt_command("docs generate", "master"),
+    )
+    triggers >> cross >> publish_cross >> analyses >> publish >> docs

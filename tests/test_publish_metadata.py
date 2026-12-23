@@ -39,6 +39,7 @@ MANIFEST = {
 }
 RUN_RESULTS = {
     "metadata": {"generated_at": "2026-12-23T10:00:00Z"},
+    "args": {"which": "build"},
     "results": [
         {"unique_id": "test.p.not_null_stg_x_id", "status": "pass", "failures": 0, "execution_time": 0.12},
         {"unique_id": "test.p.assert_something", "status": "fail", "failures": 3, "execution_time": 0.5},
@@ -60,3 +61,10 @@ def test_extract_tests_are_attached_to_their_model():
     assert len(tests) == 2  # model results are not tests
     assert by_name["not_null_stg_x_id"][1] == "stg_x" and by_name["not_null_stg_x_id"][3] == "pass"
     assert by_name["assert_something"][1] == "(singular tests)" and by_name["assert_something"][4] == 3
+
+
+def test_docs_generate_results_are_ignored():
+    """`dbt docs generate` rewrites run_results.json with fake successes: never publish them."""
+    docs_run = {**RUN_RESULTS, "args": {"which": "generate"}}
+    nodes, _edges, tests = pub.extract(MANIFEST, docs_run)
+    assert tests == [] and nodes  # lineage still comes from the manifest
