@@ -1,19 +1,4 @@
-{#- One row per charted match: typed, cleaned, deduplicated. -#}
-with valid as (
-
-    select * from {{ ref('base_tennis__matches_flagged') }} where is_valid
-
-),
-
-deduplicated as (
-
-    select
-        *,
-        row_number() over (partition by match_id order by _loaded_at, _source_file) as rn
-    from valid
-
-)
-
+{#- One row per charted match: typed, cleaned, deduplicated (the rule is in the base model). -#}
 select
     match_id,
     gender_code                                   as gender,
@@ -29,5 +14,5 @@ select
     nullif(best_of, '')::int                      as best_of,
     (final_tb = '1')                              as has_final_tiebreak,
     nullif(trim(charted_by), '')                  as charted_by
-from deduplicated
-where rn = 1
+from {{ ref('base_tennis__matches_flagged') }}
+where reject_reason is null

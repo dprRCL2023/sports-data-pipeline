@@ -6,6 +6,8 @@ sources:
       Raw Match Charting Project files (Jeff Sackmann, CC BY-NC-SA 4.0), loaded
       as text by `ingestion/tennis.py`. One row per CSV line.
     schema: raw_tennis
+    # Freshness is measured on the load time (_loaded_at): it proves the ingestion ran
+    # recently, not that the source holds recent matches.
     loaded_at_field: _loaded_at
     freshness:
       warn_after: {count: 2, period: day}

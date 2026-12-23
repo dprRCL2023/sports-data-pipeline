@@ -1,4 +1,5 @@
-{#- Record per team and season (home and visitor games combined). -#}
+{#- Record per team and season (home and visitor games combined). win_pct counts a tie
+    as half a win, like the NFL mart. -#}
 with team_games as (
 
     select season, home_team as team, home_score as runs_for, visitor_score as runs_against,
@@ -18,7 +19,8 @@ select
     count(*) filter (where outcome = 'W')     as wins,
     count(*) filter (where outcome = 'L')     as losses,
     count(*) filter (where outcome = 'T')     as ties,
-    (count(*) filter (where outcome = 'W'))::numeric / count(*) as win_pct,
+    ((count(*) filter (where outcome = 'W')) + 0.5 * (count(*) filter (where outcome = 'T')))::numeric
+        / count(*)                        as win_pct,
     sum(runs_for)                             as runs_for,
     sum(runs_against)                         as runs_against,
     sum(runs_for) - sum(runs_against)         as run_differential

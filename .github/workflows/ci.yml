@@ -48,6 +48,7 @@ jobs:
         env:
           AIRFLOW_HOME: ${{ runner.temp }}/airflow
           AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+          AIRFLOW__CORE__DAGS_FOLDER: ${{ github.workspace }}/airflow/dags
         run: python scripts/check_dags.py
 
   dbt-build:
@@ -69,7 +70,8 @@ jobs:
       WAREHOUSE_PORT: "5432"
       WAREHOUSE_USER: sports
       WAREHOUSE_PASSWORD: ci-only-password
-      WAREHOUSE_DB: warehouse
+      # scripts/load_synthetic.sh creates this database (the service one stays unused)
+      WAREHOUSE_DB: warehouse_synthetic
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -81,8 +83,13 @@ jobs:
       - name: Synthetic data, load, dbt build (all tests)
         run: scripts/load_synthetic.sh "$RUNNER_TEMP/synthetic"
       - name: Idempotency (loading twice must not duplicate anything)
+        env:
+          PYTHONPATH: ${{ github.workspace }}
         run: |
+          python scripts/raw_rowcounts.py | tee "$RUNNER_TEMP/before.txt"
           python -m ingestion.run load --data-dir "$RUNNER_TEMP/synthetic"
+          python scripts/raw_rowcounts.py > "$RUNNER_TEMP/after.txt"
+          diff "$RUNNER_TEMP/before.txt" "$RUNNER_TEMP/after.txt"
           cd dbt
           dbt build --vars '{volume_profile: synthetic}'
       - name: Generate dbt docs

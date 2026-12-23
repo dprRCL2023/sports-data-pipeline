@@ -25,6 +25,11 @@ def main() -> int:
     for needle in ('schedule="0 5 * * *"', "tag:cross_sport", "max_active_runs=1"):
         if needle not in master:
             problems.append(f"sports_master_daily.py: missing {needle!r}")
+    for path in sorted(DAGS.glob("*.py")):
+        text = path.read_text().lower()
+        # Airflow's safe mode skips any file that lacks "dag" or "airflow" (re-checked here).
+        if path.name != "sports_common.py" and not ("dag" in text and "airflow" in text):
+            problems.append(f"{path.name}: would be ignored by Airflow safe mode")
     for sport in ("tennis", "nfl", "baseball"):
         text = (DAGS / f"sports_{sport}.py").read_text()
         if f'build_sport_dag("{sport}"' not in text:

@@ -1,0 +1,73 @@
+name: Docs
+
+# Publishes the dbt documentation (lineage graph, models, tests) on GitHub Pages.
+# One-time setup in the repository: Settings > Pages > Source: GitHub Actions.
+# The documentation is built on SYNTHETIC data only: nothing is downloaded, no secret is used.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: sports
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: warehouse
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sports -d warehouse"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      WAREHOUSE_HOST: 127.0.0.1
+      WAREHOUSE_PORT: "5432"
+      WAREHOUSE_USER: sports
+      WAREHOUSE_PASSWORD: ci-only-password
+      WAREHOUSE_DB: warehouse_synthetic
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Synthetic data, load, dbt build
+        run: scripts/load_synthetic.sh "$RUNNER_TEMP/synthetic"
+      - name: Generate dbt docs
+        run: |
+          cd dbt
+          dbt docs generate --vars '{volume_profile: synthetic}'
+      - name: Collect the static site
+        run: |
+          mkdir -p "$RUNNER_TEMP/site"
+          cp dbt/target/index.html dbt/target/manifest.json dbt/target/catalog.json "$RUNNER_TEMP/site/"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

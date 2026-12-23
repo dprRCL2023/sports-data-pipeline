@@ -1,16 +1,25 @@
 """Import every DAG and check its structure. Needs `apache-airflow` (CI installs it).
 
     python scripts/check_dags.py
+
+The DAG folder is the one of this repository. Nothing touches the Airflow database:
+DAGs are read from the DagBag in memory.
 """
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
-from airflow.models import DagBag
-
 DAGS = Path(__file__).resolve().parent.parent / "airflow" / "dags"
+# Set before Airflow is imported: its configuration is read at import time.
+os.environ["AIRFLOW__CORE__DAGS_FOLDER"] = str(DAGS)
+os.environ.setdefault("AIRFLOW__CORE__LOAD_EXAMPLES", "false")
+sys.path.insert(0, str(DAGS))  # `sports_common` lives next to the DAGs, as in the image
+
+from airflow.models import DagBag  # noqa: E402
+
 EXPECTED = {"sports_tennis", "sports_nfl", "sports_baseball", "sports_master_daily"}
 
 
@@ -20,17 +29,16 @@ def main() -> int:
         for path, err in bag.import_errors.items():
             print(f"IMPORT ERROR {path}\n{err}")
         return 1
-    found = set(bag.dag_ids)
+    found = set(bag.dags)
     if found != EXPECTED:
-        print(f"unexpected DAG ids: {sorted(found)}")
+        print(f"unexpected DAG ids: {sorted(found)} (expected {sorted(EXPECTED)})")
         return 1
     for dag_id in sorted(EXPECTED - {"sports_master_daily"}):
-        tasks = {t.task_id for t in bag.get_dag(dag_id).tasks}
-        if not {"download", "load_raw", "dbt_build"} <= tasks:
+        tasks = {t.task_id for t in bag.dags[dag_id].tasks}
+        if not {"download", "load_raw", "dbt_source_freshness", "dbt_build"} <= tasks:
             print(f"{dag_id}: missing tasks, found {sorted(tasks)}")
             return 1
-    master = bag.get_dag("sports_master_daily")
-    master_tasks = {t.task_id for t in master.tasks}
+    master_tasks = {t.task_id for t in bag.dags["sports_master_daily"].tasks}
     if not {"dbt_cross_sport", "dbt_docs"} <= master_tasks:
         print(f"master DAG tasks incomplete: {sorted(master_tasks)}")
         return 1

@@ -2,7 +2,8 @@ version: 2
 models:
 - name: int_matchs_tous_sports
   description: 'Unified "one row per played match" view over tennis, NFL and baseball. Same columns for every sport;
-    entities are prefixed with the sport.
+    entities are prefixed with the sport. Scope: NFL played games of all types (playoffs included), baseball regular-season
+    logs, tennis charted matches only.
 
     '
   columns:

@@ -11,7 +11,7 @@ from airflow import DAG
 DBT_BIN = "/home/airflow/dbt-venv/bin/dbt"
 DBT_DIR = "/opt/airflow/dbt"
 
-# Failures: 3 retries with exponential backoff (sources are public servers, be gentle).
+# Failures: 3 retries (so 4 attempts) with exponential backoff (sources are public servers, be gentle).
 DEFAULT_ARGS = {
     "owner": "data-engineering",
     "retries": 3,
@@ -22,13 +22,25 @@ DEFAULT_ARGS = {
 }
 
 
-def dbt_command(args: str) -> str:
-    """Bash command running dbt with the project and profile directories of the image."""
-    return f"{DBT_BIN} {args} --project-dir {DBT_DIR} --profiles-dir {DBT_DIR}"
+def dbt_command(args: str, target: str) -> str:
+    """Bash command running dbt with the project and profile directories of the image.
+
+    `target` names a private artifact folder: DAGs run in parallel and must not share
+    dbt's target and log directories (the project folder itself is mounted read-only).
+    """
+    return (
+        f"{DBT_BIN} {args} --project-dir {DBT_DIR} --profiles-dir {DBT_DIR} "
+        f"--target-path /tmp/dbt_target/{target} --log-path /tmp/dbt_logs/{target}"
+    )
 
 
 def build_sport_dag(sport: str, description: str) -> DAG:
-    """DAG `sports_<sport>`: download, load into raw_<sport>, `dbt build --select tag:<sport>`."""
+    """DAG `sports_<sport>`: download, load into raw_<sport>, `dbt build --select tag:<sport>`.
+
+    Note: the freshness task runs right after the load, on `_loaded_at`. It proves the
+    ingestion ran recently (a failed or skipped load is caught), not that the source
+    publishes recent matches.
+    """
     with DAG(
         dag_id=f"sports_{sport}",
         description=description,
@@ -50,11 +62,11 @@ def build_sport_dag(sport: str, description: str) -> DAG:
         )
         freshness = BashOperator(
             task_id="dbt_source_freshness",
-            bash_command=dbt_command(f"source freshness --select source:raw_{sport}"),
+            bash_command=dbt_command(f"source freshness --select source:raw_{sport}", sport),
         )
         build = BashOperator(
             task_id="dbt_build",
-            bash_command=dbt_command(f"build --select tag:{sport}"),
+            bash_command=dbt_command(f"build --select tag:{sport}", sport),
         )
         download >> load >> freshness >> build
     return dag

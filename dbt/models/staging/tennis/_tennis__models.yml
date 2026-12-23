@@ -42,7 +42,7 @@ models:
           values: [3, 5]
           quote: false
 - name: stg_tennis__matches_rejected
-  description: 'Raw rows refused by the staging rules (malformed or duplicated lines of the source). Kept for audit;
+  description: 'Raw rows refused by the staging rules: malformed lines and repeated match_id (column reject_reason). Kept for audit;
     the reject rate is monitored by the singular test `assert_tennis_reject_rate_below_2_percent`.
 
     '

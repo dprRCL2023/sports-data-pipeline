@@ -12,7 +12,7 @@ x-airflow-common: &airflow-common
     AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD:?set it in .env}@airflow-db:5432/airflow
     AIRFLOW__CORE__LOAD_EXAMPLES: "false"
     AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
-    AIRFLOW__CORE__PARALLELISM: "4"
+    AIRFLOW__CORE__PARALLELISM: "8"
     AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "false"
     PYTHONPATH: /opt/airflow
     DATA_DIR: /opt/airflow/data
@@ -23,8 +23,6 @@ x-airflow-common: &airflow-common
     WAREHOUSE_PASSWORD: ${WAREHOUSE_PASSWORD:?set it in .env}
     BASEBALL_YEARS: ${BASEBALL_YEARS:-}
     DBT_PROFILES_DIR: /opt/airflow/dbt
-    DBT_TARGET_PATH: /tmp/dbt_target
-    DBT_LOG_PATH: /tmp/dbt_logs
   volumes:
     - ./airflow/dags:/opt/airflow/dags:ro
     - ./ingestion:/opt/airflow/ingestion:ro
@@ -72,8 +70,9 @@ services:
       - -c
       - |
         airflow db migrate &&
-        airflow users create --username "$${AIRFLOW_ADMIN_USER}" --password "$${AIRFLOW_ADMIN_PASSWORD}" \
-          --firstname Admin --lastname Local --role Admin --email admin@example.invalid || true
+        { airflow users list --output plain | grep -qw "$${AIRFLOW_ADMIN_USER}" ||
+          airflow users create --username "$${AIRFLOW_ADMIN_USER}" --password "$${AIRFLOW_ADMIN_PASSWORD}" \
+            --firstname Admin --lastname Local --role Admin --email admin@example.invalid; }
     environment:
       <<: *airflow-env
       AIRFLOW_ADMIN_USER: ${AIRFLOW_ADMIN_USER:-admin}

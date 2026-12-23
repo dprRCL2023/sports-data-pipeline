@@ -61,7 +61,10 @@ def download(dest: Path | None = None) -> Path:
 
 def load(conn, src: Path | None = None) -> int:
     src = src or common.data_dir() / SPORT
+    files = sorted(src.glob("GL*.TXT"))
+    if not files:
+        raise FileNotFoundError(f"no GL<year>.TXT file in {src}: run the download first")
     total = 0
-    for txt in sorted(src.glob("GL*.TXT")):
+    for txt in files:
         total += common.load_csv(conn, SCHEMA, "gamelogs", txt, source_file=txt.name, columns=COLUMNS)
     return total

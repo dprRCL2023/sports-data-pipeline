@@ -2,7 +2,9 @@ version: 2
 models:
 - name: mart_saisons_tous_sports
   description: 'One row per (sport, season), same indicators for tennis, NFL and baseball. Built from the unified
-    match grain `int_matchs_tous_sports`.
+    match grain `int_matchs_tous_sports`. Scope differs by sport: NFL counts played games of all types (regular season
+    and playoffs), baseball counts the regular-season game logs only, tennis only counts the matches charted by the
+    Match Charting Project (a sample, not the whole circuit). matchs_par_entite = matches played per player or team.
 
     '
   data_tests:

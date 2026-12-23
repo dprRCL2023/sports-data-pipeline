@@ -1,6 +1,8 @@
 """Unit tests that need no database and no network."""
 
-from ingestion import common, synthetic
+import pytest
+
+from ingestion import baseball, common, synthetic
 from ingestion.baseball import COLUMNS, years
 
 
@@ -27,6 +29,12 @@ def test_baseball_years_env(monkeypatch):
     monkeypatch.setenv("BASEBALL_YEARS", "2022, 2023")
     assert years() == [2022, 2023]
     assert len(COLUMNS) == 21
+
+
+def test_baseball_load_fails_on_empty_folder(tmp_path):
+    # An empty download folder must be an error, not "0 rows loaded" (the connection is not used).
+    with pytest.raises(FileNotFoundError):
+        baseball.load(None, tmp_path)
 
 
 def test_synthetic_is_deterministic(tmp_path):
