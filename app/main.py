@@ -2,10 +2,10 @@
 
     uvicorn app.main:app --host 127.0.0.1 --port 8000
 
-Design choices (see docs/APP.md): FastAPI serves a small JSON API plus plain HTML/JS pages
-(no JavaScript framework, no CDN, no build step). The API only runs queries that are listed in
-`app/catalog.py`; values from the URL are always bound as query parameters. There is no
-login in v1: the application is meant to run on one machine, bound to 127.0.0.1.
+Design choices (see the "Application web" section of the README): FastAPI serves a small JSON
+API plus plain HTML/JS pages (no JavaScript framework, no CDN, no build step). The API only
+runs queries that are listed in `app/catalog.py`; values from the URL are always bound as
+query parameters. There is no login in v1: the application is meant to run on one machine, bound to 127.0.0.1.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 
 import psycopg2
+import psycopg2.pool
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -67,8 +68,12 @@ def _query(query, params=None):
         raise HTTPException(503, "this table is not built yet: run the pipeline (dbt build)") from exc
     except psycopg2.errors.QueryCanceled as exc:
         raise HTTPException(503, "query took too long") from exc
+    except psycopg2.pool.PoolError as exc:  # more simultaneous requests than connections
+        raise HTTPException(503, "too many simultaneous requests, retry shortly") from exc
     except psycopg2.OperationalError as exc:
         raise HTTPException(503, "warehouse unreachable") from exc
+    except psycopg2.Error as exc:  # any other database error: generic answer, no internal detail
+        raise HTTPException(503, "the warehouse could not answer this request") from exc
 
 
 @app.get("/api/health")

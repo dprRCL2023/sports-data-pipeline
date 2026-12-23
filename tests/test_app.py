@@ -165,3 +165,15 @@ def test_ident_splits_schema_and_table():
     assert repr(db.ident("marts.mart_nfl_saisons")) == (
         "Composed([Identifier('marts'), SQL('.'), Identifier('mart_nfl_saisons')])"
     )
+
+
+def test_pool_exhaustion_answers_503_not_500(monkeypatch):
+    import psycopg2.pool
+
+    def boom(query, params=None):
+        raise psycopg2.pool.PoolError("connection pool exhausted")
+
+    monkeypatch.setattr(db, "run", boom)
+    resp = TestClient(main.app).get("/api/health")
+    assert resp.status_code == 503
+    assert "pool" not in resp.text.lower()  # no internal detail

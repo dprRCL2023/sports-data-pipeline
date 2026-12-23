@@ -197,6 +197,11 @@ SPORTS: tuple[Sport, ...] = (
         id="baseball",
         label="Baseball (MLB)",
         sources=(RETROSHEET, LAHMAN),
+        note=(
+            "Trou de données : les matchs Retrosheet de 1966 à 2022 manquent (source injoignable "
+            "au chargement). Les saisons de 1871 à 2025 ne sont donc pas toutes présentes ; "
+            "Lahman (statistiques annuelles) est complet."
+        ),
         tables=(
             Table(
                 id="saisons",
