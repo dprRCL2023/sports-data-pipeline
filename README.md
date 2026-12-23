@@ -161,6 +161,11 @@ marts et ses propres analyses.
 ## Application web
 
 `app/` : FastAPI et pages HTML/JS sans dépendance externe (rien n'est chargé depuis Internet).
+Interface pensée pour le téléphone d'abord, en français et en anglais (bouton FR/EN), thème clair
+ou sombre selon l'appareil, polices système, sans liste déroulante (cartes et pastilles cliquables).
+Captures : [accueil](docs/screens/mobile-accueil-390x844.png),
+[lignage](docs/screens/mobile-lignage-390x844.png),
+[analyses sur ordinateur](docs/screens/desktop-analyses-1440x900.png).
 **Pourquoi FastAPI plutôt que Streamlit** : image plus légère (trois dépendances Python),
 pas de session côté serveur, et des routes qu'on peut tester une par une (`tests/test_app.py`).
 
@@ -286,7 +291,11 @@ themselves once the missing seasons are loaded.
 ### Web application
 
 `app/`: FastAPI and plain HTML/JS with no external dependency (nothing is loaded from the
-Internet). **Why FastAPI rather than Streamlit**: a lighter image (three Python dependencies), no server-side session, and routes that can be tested one by one. Security: a read-only
+Internet). Mobile-first interface in French and English (FR/EN button), light or dark theme
+following the device, system fonts, no drop-down list (clickable cards and chips). Screenshots:
+[home](docs/screens/mobile-accueil-390x844.png), [lineage](docs/screens/mobile-lignage-390x844.png),
+[analyses on desktop](docs/screens/desktop-analyses-1440x900.png).
+**Why FastAPI rather than Streamlit**: a lighter image (three Python dependencies), no server-side session, and routes that can be tested one by one. Security: a read-only
 PostgreSQL role (`sports_app`, `default_transaction_read_only`, 8 s statement timeout) that sees
 only `marts`, `analyses` and `meta` (no raw or staging table); parameterised queries with
 filters and columns taken from a fixed catalogue; at most 500 rows per response for exploration and
