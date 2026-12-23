@@ -219,3 +219,12 @@ def test_every_sport_module_has_download_and_load():
         assert module.SPORT == name
         assert module.SCHEMA == f"raw_{name}"
         assert callable(module.download) and callable(module.load)
+
+
+def test_f1_cache_is_not_read_for_the_current_season_and_the_lists():
+    from datetime import date
+
+    today = date(2026, 12, 23)
+    assert f1.is_volatile("results_2026", today)
+    assert f1.is_volatile("drivers", today) and f1.is_volatile("constructors", today)
+    assert not f1.is_volatile("results_2025", today)

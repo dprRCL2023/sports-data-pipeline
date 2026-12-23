@@ -41,10 +41,20 @@ def seasons() -> list[int]:
     return list(range(max(first, FIRST_YEAR), date.today().year + 1))
 
 
+def is_volatile(key: str, today: date | None = None) -> bool:
+    """True for pages that still change: the current season and the driver / constructor lists.
+
+    Past seasons are final, so their cached pages are reused for ever. Reading a cached page of
+    the current season would freeze it at the first load (and `_loaded_at` would still look fresh).
+    """
+    today = today or date.today()
+    return key in ("drivers", "constructors") or key.endswith(f"_{today.year}")
+
+
 def get_json(session: requests.Session, cache: Path, key: str, path: str, offset: int = 0) -> dict:
-    """One API page, cached on disk. Waits and retries on HTTP 429 (rate limit)."""
+    """One API page, cached on disk (except volatile pages). Waits and retries on HTTP 429."""
     cached = cache / f"{key}_{offset}.json"
-    if cached.exists():
+    if cached.exists() and not is_volatile(key):
         return json.loads(cached.read_text())
     url = f"{API}/{path}.json"
     for attempt in range(8):
