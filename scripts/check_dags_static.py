@@ -31,9 +31,13 @@ def main() -> int:
         # Airflow's safe mode skips any file that lacks "dag" or "airflow" (re-checked here).
         if path.name != "sports_common.py" and not ("dag" in text and "airflow" in text):
             problems.append(f"{path.name}: would be ignored by Airflow safe mode")
-    for needle in ("publish_dbt_metadata", "tag:analyses", "dbt_analyses"):
+    for needle in ("build_and_publish", "tag:analyses", "dbt_analyses"):
         if needle not in master:
             problems.append(f"sports_master_daily.py: missing {needle!r}")
+    # the results are published in the same command as the build, then dbt's exit code is returned
+    for needle in ("publish_dbt_metadata.py", "rc=$?", "exit $rc"):
+        if needle not in common:
+            problems.append(f"sports_common.py: missing {needle!r}")
     for sport in ("tennis", "nfl", "baseball", "basketball", "hockey", "f1", "cricket"):
         if f'"{sport}"' not in master:
             problems.append(f"sports_master_daily.py: {sport} is not triggered")
