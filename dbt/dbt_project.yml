@@ -1,0 +1,50 @@
+name: sports_pipeline
+version: "0.1.0"
+config-version: 2
+profile: sports_pipeline
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+# volume_profile = real      -> row-count thresholds for the full open datasets
+# volume_profile = synthetic -> tiny thresholds for the CI synthetic datasets
+vars:
+  volume_profile: real
+
+models:
+  sports_pipeline:
+    staging:
+      +materialized: view
+      +schema: staging
+      tennis:
+        +tags: ["tennis"]
+      nfl:
+        +tags: ["nfl"]
+      baseball:
+        +tags: ["baseball"]
+    intermediate:
+      +materialized: view
+      +schema: intermediate
+      +tags: ["cross_sport"]
+    marts:
+      +materialized: table
+      +schema: marts
+      tennis:
+        +tags: ["tennis"]
+      nfl:
+        +tags: ["nfl"]
+      baseball:
+        +tags: ["baseball"]
+      cross_sport:
+        +tags: ["cross_sport"]
+
+data_tests:
+  sports_pipeline:
+    +store_failures: false
+
+flags:
+  # Run a test only when ALL the models it covers are selected (per-sport builds).
+  indirect_selection: cautious

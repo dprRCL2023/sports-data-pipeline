@@ -1,0 +1,34 @@
+version: 2
+models:
+- name: mart_baseball_equipes_saisons
+  description: Record per team and season.
+  data_tests:
+  - unique_combination:
+      arguments:
+        columns: [season, team]
+  columns:
+  - name: team
+    data_tests: [not_null]
+  - name: games_played
+    data_tests:
+    - value_between:
+        arguments:
+          min_value: 1
+          max_value: 200
+  - name: win_pct
+    data_tests:
+    - value_between:
+        arguments:
+          min_value: 0
+          max_value: 1
+- name: mart_baseball_saisons
+  description: One row per season (scoring, attendance, pace of play).
+  columns:
+  - name: season
+    data_tests: [not_null, unique]
+  - name: avg_runs_per_game
+    data_tests:
+    - value_between:
+        arguments:
+          min_value: 1
+          max_value: 20

@@ -1,0 +1,24 @@
+version: 2
+models:
+- name: int_matchs_tous_sports
+  description: 'Unified "one row per played match" view over tennis, NFL and baseball. Same columns for every sport;
+    entities are prefixed with the sport.
+
+    '
+  columns:
+  - name: sport
+    data_tests:
+    - not_null
+    - accepted_values:
+        arguments:
+          values: [tennis, nfl, baseball]
+  - name: season
+    data_tests: [not_null]
+  - name: match_key
+    data_tests: [not_null]
+  - name: match_date
+    data_tests: [not_null]
+  data_tests:
+  - unique_combination:
+      arguments:
+        columns: [sport, match_key]

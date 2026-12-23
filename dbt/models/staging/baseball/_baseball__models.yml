@@ -1,0 +1,50 @@
+version: 2
+models:
+- name: stg_baseball__games
+  description: One row per major league baseball game (Retrosheet game logs).
+  data_tests:
+  - volume_check:
+      arguments:
+        min_real: 4000
+        min_synthetic: 10
+  columns:
+  - name: game_id
+    description: Built key date_home_gamenumber (Retrosheet has none).
+    data_tests: [not_null, unique]
+  - name: game_date
+    data_tests: [not_null]
+  - name: season
+    data_tests:
+    - not_null
+    - value_between:
+        arguments:
+          min_value: 1871
+          max_value: 2100
+  - name: visitor_team
+    data_tests: [not_null]
+  - name: home_team
+    data_tests: [not_null]
+  - name: visitor_score
+    data_tests:
+    - not_null
+    - value_between:
+        arguments:
+          min_value: 0
+          max_value: 50
+  - name: home_score
+    data_tests:
+    - not_null
+    - value_between:
+        arguments:
+          min_value: 0
+          max_value: 50
+  - name: day_night
+    data_tests:
+    - accepted_values:
+        arguments:
+          values: [D, N]
+  - name: winner_side
+    data_tests:
+    - accepted_values:
+        arguments:
+          values: [home, visitor, tie]

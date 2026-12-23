@@ -1,0 +1,17 @@
+version: 2
+
+sources:
+  - name: raw_tennis
+    description: >
+      Raw Match Charting Project files (Jeff Sackmann, CC BY-NC-SA 4.0), loaded
+      as text by `ingestion/tennis.py`. One row per CSV line.
+    schema: raw_tennis
+    loaded_at_field: _loaded_at
+    freshness:
+      warn_after: {count: 2, period: day}
+      error_after: {count: 7, period: day}
+    tables:
+      - name: charting_matches
+        description: Match metadata (men's and women's files stacked, see `_source_file`).
+      - name: charting_stats_overview
+        description: Aggregate serve/return/winner counts per match, player and set.

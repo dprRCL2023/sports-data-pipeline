@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: raw_nfl
+    description: Raw nflverse schedule and team files (CC BY 4.0), loaded as text by `ingestion/nfl.py`.
+    schema: raw_nfl
+    loaded_at_field: _loaded_at
+    freshness:
+      warn_after: {count: 2, period: day}
+      error_after: {count: 7, period: day}
+    tables:
+      - name: games
+        description: One row per scheduled or played NFL game (since 1999).
+      - name: teams
+        description: Team reference table (code, name, conference, division).

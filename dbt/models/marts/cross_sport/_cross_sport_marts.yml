@@ -1,0 +1,38 @@
+version: 2
+models:
+- name: mart_saisons_tous_sports
+  description: 'One row per (sport, season), same indicators for tennis, NFL and baseball. Built from the unified
+    match grain `int_matchs_tous_sports`.
+
+    '
+  data_tests:
+  - unique_combination:
+      arguments:
+        columns: [sport, season]
+  - volume_check:
+      arguments:
+        min_real: 30
+        min_synthetic: 4
+  columns:
+  - name: sport
+    data_tests:
+    - not_null
+    - accepted_values:
+        arguments:
+          values: [tennis, nfl, baseball]
+  - name: season
+    data_tests: [not_null]
+  - name: nb_matchs
+    data_tests:
+    - not_null
+    - value_between:
+        arguments:
+          min_value: 1
+          max_value: 1000000
+  - name: matchs_par_entite
+    data_tests:
+    - not_null
+    - value_between:
+        arguments:
+          min_value: 0
+          max_value: 1000

@@ -1,0 +1,61 @@
+version: 2
+models:
+- name: stg_nfl__games
+  description: One row per NFL game (scheduled or played), typed and cleaned.
+  data_tests:
+  - volume_check:
+      arguments:
+        min_real: 5000
+        min_synthetic: 10
+  columns:
+  - name: game_id
+    data_tests: [not_null, unique]
+  - name: season
+    data_tests:
+    - not_null
+    - value_between:
+        arguments:
+          min_value: 1999
+          max_value: 2100
+  - name: game_type
+    data_tests:
+    - not_null
+    - accepted_values:
+        arguments:
+          values: [REG, WC, DIV, CON, SB]
+  - name: week
+    data_tests:
+    - not_null
+    - value_between:
+        arguments:
+          min_value: 1
+          max_value: 23
+  - name: home_team
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('stg_nfl__teams')
+          field: team_code
+  - name: away_team
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('stg_nfl__teams')
+          field: team_code
+  - name: winner_side
+    data_tests:
+    - accepted_values:
+        arguments:
+          values: [home, away, tie]
+- name: stg_nfl__teams
+  description: Team reference table.
+  columns:
+  - name: team_code
+    data_tests: [not_null, unique]
+  - name: conference
+    data_tests:
+    - accepted_values:
+        arguments:
+          values: [AFC, NFC]

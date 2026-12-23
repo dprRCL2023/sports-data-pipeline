@@ -1,0 +1,40 @@
+"""Static DAG checks that need no Airflow: syntax, retries, schedule, dbt selectors.
+
+Used where Airflow cannot be installed (small servers). CI also runs the real
+import check (`check_dags.py`).
+"""
+
+from __future__ import annotations
+
+import ast
+import sys
+from pathlib import Path
+
+DAGS = Path(__file__).resolve().parent.parent / "airflow" / "dags"
+
+
+def main() -> int:
+    problems = []
+    for path in sorted(DAGS.glob("*.py")):
+        ast.parse(path.read_text(), filename=str(path))
+    common = (DAGS / "sports_common.py").read_text()
+    for needle in ('"retries": 3', "retry_exponential_backoff", "catchup=False", "tag:{sport}"):
+        if needle not in common:
+            problems.append(f"sports_common.py: missing {needle!r}")
+    master = (DAGS / "sports_master_daily.py").read_text()
+    for needle in ('schedule="0 5 * * *"', "tag:cross_sport", "max_active_runs=1"):
+        if needle not in master:
+            problems.append(f"sports_master_daily.py: missing {needle!r}")
+    for sport in ("tennis", "nfl", "baseball"):
+        text = (DAGS / f"sports_{sport}.py").read_text()
+        if f'build_sport_dag("{sport}"' not in text:
+            problems.append(f"sports_{sport}.py: build_sport_dag call missing")
+    for p in problems:
+        print("PROBLEM:", p)
+    if not problems:
+        print("OK: static DAG checks passed (Airflow itself not imported)")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
