@@ -120,7 +120,7 @@ async function openAnalysis(id, holder) {
       el("span", { class: "an-n" }, String(n + 1).padStart(2, "0")),
       el("h3", {}, LANG === "en" && meta.en ? meta.en : a.title),
       meta.q ? el("p", { class: "q" }, li(meta.q)) : null,
-      el("div", { class: "concl" }, el("b", {}, t("an.concl") + " : "), a.conclusion || t("an.none"),
+      el("div", { class: "concl" }, el("b", {}, t("an.concl") + " : "), a.conclusion ? el("span", { lang: "fr" }, a.conclusion) : t("an.none"),
         LANG === "en" && a.conclusion ? el("span", { class: "small muted" }, t("an.lang")) : null),
       fig,
       el("p", { class: "muted small mono" }, t("an.model") + " : " + a.id));

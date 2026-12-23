@@ -9,7 +9,7 @@ addStrings({
     "home.stat.rows": "lignes chargées", "home.stat.sports": "sports, {0} sources", "home.stat.tests": "tests de qualité réussis sur {0}", "home.stat.load": "dernier chargement",
     "home.sports": "Les sept sports", "home.sports.p": "Choisissez un sport pour parcourir ses tables et ses courbes.",
     "home.explore": "Explorer", "home.seasons": "Saisons {0} à {1}", "home.loaded": "Chargé {0}",
-    "home.gap": "Données incomplètes", "home.gap.p": "Voir la note sur la page du sport.",
+    "home.gap": "Données incomplètes", "home.gap.p": "Voir la note sur la page du sport.", "home.src": "Note sur la source",
     "home.why": "Ce que cette vitrine montre",
     "home.g1.t": "Reproductible", "home.g1.p": "Chaque source est téléchargée à l'exécution et chargée telle quelle, en texte. Relancer le chargement redonne le même résultat.",
     "home.g2.t": "Testé", "home.g2.p": "dbt exécute les tests de qualité après chaque modèle. Un avertissement reste affiché, il n'est pas caché.",
@@ -32,7 +32,7 @@ addStrings({
     "home.stat.rows": "rows loaded", "home.stat.sports": "sports, {0} sources", "home.stat.tests": "quality tests passed out of {0}", "home.stat.load": "latest load",
     "home.sports": "The seven sports", "home.sports.p": "Pick a sport to browse its tables and curves.",
     "home.explore": "Explore", "home.seasons": "Seasons {0} to {1}", "home.loaded": "Loaded {0}",
-    "home.gap": "Incomplete data", "home.gap.p": "See the note on the sport page.",
+    "home.gap": "Incomplete data", "home.gap.p": "See the note on the sport page.", "home.src": "Note on the source",
     "home.why": "What this showcase shows",
     "home.g1.t": "Reproducible", "home.g1.p": "Each source is downloaded at run time and loaded as is, as text. Running the load again gives the same result.",
     "home.g2.t": "Tested", "home.g2.p": "dbt runs the quality tests after every model. A warning stays visible, it is not hidden.",
@@ -49,7 +49,8 @@ addStrings({
 });
 
 function sportCard(s, href) {
-  const note = s.note ? el("div", { class: "meta" }, el("span", { class: "pill warn" }, t("home.gap"))) : null;
+  const note = hasGap(s) ? el("div", { class: "meta" }, el("span", { class: "pill warn" }, t("home.gap")))
+    : s.note ? el("div", { class: "meta" }, el("span", { class: "pill note-src" }, t("home.src"))) : null;
   return el("a", { class: "card sport", href, style: `--dot:${sportColor(s.id)}` },
     el("div", { class: "sport-name" }, el("span", {}, sportName(s.id, s.label))),
     el("div", { class: "big" }, nf(s.rows), el("small", {}, t("vol." + s.volume_label))),

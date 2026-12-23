@@ -49,7 +49,7 @@ addStrings({
     "err.other.t": "Cette demande n'a pas abouti", "err.other.p": "L'application a refusé la demande. Détail technique ci-dessous.",
     "empty.t": "Aucune donnée pour ce choix", "empty.p": "Essayez d'enlever un filtre ou de choisir une autre saison.",
     "reset": "Tout effacer", "rows": "lignes", "of": "sur",
-    "load.more": "Voir 50 lignes de plus", "end": "Fin de la liste.",
+    "load.more": "Voir 50 lignes de plus", "end": "Fin de la liste.", "end.cap": "Affichage limité à {0} lignes. Filtrez pour voir la suite.",
     "ago.lt1": "il y a moins d'une heure", "ago.h": "il y a {0} h", "ago.d": "il y a {0} jours", "ago.never": "jamais",
     "no.data": "Pas de données.",
     "attr": "Données",
@@ -73,7 +73,7 @@ addStrings({
     "err.other.t": "This request did not go through", "err.other.p": "The application refused the request. Technical detail below.",
     "empty.t": "No data for this choice", "empty.p": "Try removing a filter or picking another season.",
     "reset": "Clear all", "rows": "rows", "of": "of",
-    "load.more": "Show 50 more rows", "end": "End of the list.",
+    "load.more": "Show 50 more rows", "end": "End of the list.", "end.cap": "Display limited to {0} rows. Filter to see more.",
     "ago.lt1": "less than an hour ago", "ago.h": "{0} h ago", "ago.d": "{0} days ago", "ago.never": "never",
     "no.data": "No data.",
     "attr": "Data",
@@ -324,6 +324,28 @@ function barList(items, opts) {
 }
 
 /* ---------- selectable chips ---------- */
+// Keeps the same buttons across redraws (only their state changes), so keyboard focus is never lost.
+// items: [{k, label, pressed, onclick, small, dot}]
+function syncChips(box, items) {
+  const have = new Map([...box.children].filter((c) => c.dataset.k !== undefined).map((c) => [c.dataset.k, c]));
+  const want = items.map((it) => {
+    let b = have.get(it.k);
+    if (!b) {
+      b = chip(it.label, it.pressed, (ev) => b._on(ev), { small: it.small, dot: it.dot });
+      b.dataset.k = it.k;
+    }
+    b._on = it.onclick;
+    b.setAttribute("aria-pressed", it.pressed ? "true" : "false");
+    const text = b.lastChild;
+    if (text && text.nodeType === 3 && text.data !== it.label) text.data = it.label;
+    return b;
+  });
+  let ref = box.firstChild;
+  for (const b of want) { if (b === ref) ref = ref.nextSibling; else box.insertBefore(b, ref); }
+  while (ref) { const n = ref.nextSibling; ref.remove(); ref = n; }
+}
+// A sport is "incomplete" only when the API says so (data_gap) or, until it does, for baseball (missing Retrosheet games).
+const hasGap = (s) => s.data_gap === true || (s.data_gap === undefined && s.id === "baseball");
 function chip(label, pressed, onclick, extra) {
   const b = el("button", { type: "button", class: "chip" + (extra?.small ? " sm" : ""), "aria-pressed": pressed ? "true" : "false", onclick, style: extra?.dot ? `--dot:${extra.dot}` : false },
     extra?.dot ? el("i", { "aria-hidden": "true" }) : null, label);

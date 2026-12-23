@@ -11,7 +11,7 @@ addStrings({
     "sp.showing": "{0} lignes affichées", "sp.sources": "Sources",
     "sp.f.season": "Saison", "sp.f.tour": "Circuit (ATP, WTA...)", "sp.f.circuit": "Circuit ou niveau", "sp.f.format_group": "Format", "sp.f.gender": "Genre",
     "sp.f.team_code": "Code équipe", "sp.f.team": "Équipe", "sp.f.franchise": "Franchise", "sp.f.player_name": "Joueur ou joueuse", "sp.f.driver_name": "Pilote",
-    "sp.note": "Note",
+    "sp.note": "Données incomplètes", "sp.note.src": "Note sur la source",
   },
   en: {
     "sp.title": "Explore a sport", "sp.h1": "Explore a sport",
@@ -24,11 +24,11 @@ addStrings({
     "sp.showing": "{0} rows shown", "sp.sources": "Sources",
     "sp.f.season": "Season", "sp.f.tour": "Tour (ATP, WTA...)", "sp.f.circuit": "Circuit or level", "sp.f.format_group": "Format", "sp.f.gender": "Gender",
     "sp.f.team_code": "Team code", "sp.f.team": "Team", "sp.f.franchise": "Franchise", "sp.f.player_name": "Player", "sp.f.driver_name": "Driver",
-    "sp.note": "Note",
+    "sp.note": "Incomplete data", "sp.note.src": "Note on the source",
   },
 });
 
-const PAGE = 50;
+const PAGE = 50, LIMIT_ROWS = 2000;
 const S = { seenValues: {}, overview: [], sport: null, table: null, filters: {}, rows: [], columns: [], seen: 0, token: 0, tableMeta: null, chartY: null, chartData: null };
 
 function url() {
@@ -74,7 +74,7 @@ async function drawPage() {
     el("h2", { style: "margin-top:0.6rem" }, sportName(sp.id, sp.label)),
     el("p", { class: "meta" }, el("span", {}, t("home.seasons", sp.first_season, sp.last_season)), el("span", {}, nf(sp.rows) + " " + t("vol." + sp.volume_label)),
       sp.sources.map((s) => el("span", { class: "pill" }, s.licence))),
-    note ? el("div", { class: "note", role: "note" }, el("b", {}, t("sp.note") + " : "), note) : null,
+    note ? el("div", { class: "note" + (hasGap(sp) ? "" : " info"), role: "note" }, el("b", {}, (hasGap(sp) ? t("sp.note") : t("sp.note.src")) + " : "), note) : null,
     el("div", { role: "group", "aria-label": t("sp.table") }, el("div", { class: "chips" }, sp.tables.map((x) =>
       chip(tableName(sp.id, x.id, x.label), x.id === S.table, () => { S.table = x.id; S.filters = {}; drawPage(); })))),
     el("div", { id: "filters" }), el("div", { id: "chartbox" }), el("div", { id: "result" }),
@@ -159,7 +159,7 @@ function renderResult() {
   const result = $("result");
   const sp = sportObj();
   if (!S.rows.length) { emptyState(result, Object.values(S.filters).some(Boolean) ? () => { S.filters = {}; loadTable(); url(); } : null); return; }
-  const more = S.rows.length % PAGE === 0 && S.rows.length < 2000;
+  const more = S.rows.length % PAGE === 0 && S.rows.length < LIMIT_ROWS;
   const btn = el("button", { class: "btn ghost", type: "button", onclick: async (ev) => {
     ev.target.disabled = true;
     try {
@@ -171,7 +171,7 @@ function renderResult() {
   result.put(
     el("div", { class: "result-head" }, el("h2", {}, tableName(sp.id, S.table, S.tableMeta.label)), el("span", { class: "muted small" }, t("sp.showing", nf(S.rows.length)))),
     table(S.columns, S.rows, tableName(sp.id, S.table, S.tableMeta.label)),
-    el("div", { class: "actions" }, more ? btn : el("span", { class: "muted small" }, t("end"))));
+    el("div", { class: "actions" }, more ? btn : el("span", { class: "muted small" }, S.rows.length >= LIMIT_ROWS ? t("end.cap", nf(LIMIT_ROWS)) : t("end"))));
 }
 
 function setFilter(name, value) {
@@ -180,57 +180,86 @@ function setFilter(name, value) {
   loadTable();
 }
 
-function seasonPicker(sp) {
+// Filter panels are built once per table and then only updated: the search field and the chips
+// keep the same DOM nodes, so keyboard focus and the caret survive every reload of the rows.
+const F = { key: null, root: null, panels: [], active: null, reset: null, details: null, summary: null };
+
+function seasonPanel(sp) {
   const years = [];
   for (let y = sp.last_season; y >= sp.first_season; y--) years.push(y);
-  const current = S.filters.season;
-  const grid = el("div", { class: "seasons chips", role: "group", "aria-label": t("sp.season") });
-  const draw = (q) => {
+  let q = "";
+  const title = el("h3", {});
+  const box = el("div", { class: "seasons chips", role: "group", "aria-label": t("sp.season") });
+  const none = el("p", { class: "muted small", hidden: true, style: "padding:0.4rem" }, t("sp.season.none"));
+  const input = el("input", { type: "search", inputmode: "numeric", placeholder: t("sp.season.search"), "aria-label": t("sp.season"), oninput: (e) => { q = e.target.value.trim(); update(); } });
+  if (years.length <= 12) input.hidden = true;
+  const update = () => {
     const list = years.filter((y) => !q || String(y).includes(q));
-    grid.put(...(list.length ? list.map((y) => chip(String(y), String(y) === S.filters.season, () => setFilter("season", String(y) === S.filters.season ? "" : y), { small: true }))
-      : [el("span", { class: "muted small", style: "padding:0.4rem" }, t("sp.season.none"))]));
+    title.textContent = t("sp.f.season") + (S.filters.season ? " : " + S.filters.season : "");
+    syncChips(box, list.map((y) => ({ k: String(y), label: String(y), small: true, pressed: String(y) === S.filters.season,
+      onclick: () => setFilter("season", String(y) === S.filters.season ? "" : y) })));
+    none.hidden = list.length > 0;
   };
-  draw("");
-  const input = el("input", { type: "search", inputmode: "numeric", placeholder: t("sp.season.search"), "aria-label": t("sp.season"), oninput: (e) => draw(e.target.value.trim()) });
-  return el("div", { class: "panel" }, el("h3", {}, t("sp.f.season") + (current ? " : " + current : "")),
-    years.length > 12 ? input : null, grid);
+  return { node: el("div", { class: "panel" }, title, input, box, none), update };
 }
 
-function valuePicker(name, kind) {
+function searchPanel(name) {
   const label = t("sp.f." + name);
-  const cur = S.filters[name] || "";
-  if (kind === "search") {
-    let timer;
-    return el("div", { class: "panel" }, el("h3", {}, label),
-      el("input", { type: "search", value: cur, placeholder: t("sp.contains"), "aria-label": label, oninput: (e) => { clearTimeout(timer); const v = e.target.value; timer = setTimeout(() => setFilter(name, v.trim()), 450); } }));
-  }
-  const i = S.columns.indexOf(name);
-  // Values seen so far for this table are remembered, so they stay clickable after filtering.
-  const key = `${S.sport}.${S.table}.${name}`;
-  const counts = (S.seenValues[key] = S.seenValues[key] || {});
-  for (const r of S.rows) if (i >= 0 && r[i] !== null) counts[r[i]] = (counts[r[i]] || 0) + 1;
-  const vals = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || String(a).localeCompare(b)).slice(0, 40);
+  let timer;
+  const title = el("h3", {}, label);
+  const input = el("input", { type: "search", placeholder: t("sp.contains"), "aria-label": label,
+    oninput: (e) => { clearTimeout(timer); const v = e.target.value; timer = setTimeout(() => setFilter(name, v.trim()), 450); } });
+  const update = () => {
+    // Never overwrite what the person is typing; only sync after a reset made elsewhere.
+    if (document.activeElement !== input && input.value.trim() !== (S.filters[name] || "")) input.value = S.filters[name] || "";
+  };
+  return { node: el("div", { class: "panel" }, title, input), update };
+}
+
+function valuePanel(name) {
+  const label = t("sp.f." + name);
+  const title = el("h3", {});
+  let q = "";
   const box = el("div", { class: "chips", role: "group", "aria-label": label });
-  const draw = (q) => box.put(...vals.filter((v) => !q || String(v).toLowerCase().includes(q.toLowerCase()))
-    .map((v) => chip(String(v), String(v) === cur, () => setFilter(name, String(v) === cur ? "" : v), { small: true })));
-  draw("");
-  return el("div", { class: "panel" }, el("h3", {}, label + (cur ? " : " + cur : "")),
-    vals.length > 12 ? el("input", { type: "search", placeholder: t("sp.find"), "aria-label": t("sp.find"), oninput: (e) => draw(e.target.value) }) : null,
-    box, el("p", { class: "muted small" }, t("sp.values.hint")));
+  const find = el("input", { type: "search", placeholder: t("sp.find"), "aria-label": t("sp.find"), hidden: true, oninput: (e) => { q = e.target.value; update(); } });
+  const update = () => {
+    const cur = S.filters[name] || "";
+    const i = S.columns.indexOf(name);
+    // Values seen so far for this table are remembered, so they stay clickable after filtering.
+    const counts = (S.seenValues[`${S.sport}.${S.table}.${name}`] = S.seenValues[`${S.sport}.${S.table}.${name}`] || {});
+    for (const r of S.rows) if (i >= 0 && r[i] !== null) counts[r[i]] = (counts[r[i]] || 0) + 1;
+    const vals = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || String(a).localeCompare(b)).slice(0, 40);
+    title.textContent = label + (cur ? " : " + cur : "");
+    find.hidden = vals.length <= 12;
+    syncChips(box, vals.filter((v) => !q || String(v).toLowerCase().includes(q.toLowerCase()))
+      .map((v) => ({ k: String(v), label: String(v), small: true, pressed: String(v) === cur, onclick: () => setFilter(name, String(v) === cur ? "" : v) })));
+  };
+  return { node: el("div", { class: "panel" }, title, find, box, el("p", { class: "muted small" }, t("sp.values.hint"))), update };
+}
+
+function buildFilters(key, filters, sp, host) {
+  const wasOpen = F.details?.isConnected ? F.details.open : undefined;
+  F.key = key;
+  F.panels = Object.keys(filters).map((n) => n === "season" ? seasonPanel(sp) : filters[n] === "search" ? searchPanel(n) : valuePanel(n));
+  F.active = el("div", { class: "chips", role: "group", "aria-label": t("sp.filters") });
+  F.reset = el("button", { class: "btn small ghost", type: "button", hidden: true, onclick: () => { S.filters = {}; url(); loadTable(); } }, t("reset"));
+  F.summary = el("summary", {});
+  F.details = el("details", { class: "filters", open: wasOpen ?? window.innerWidth >= 960 }, F.summary, F.panels.map((p) => p.node));
+  F.root = el("div", { style: "margin-top:1rem" }, F.active, F.reset, F.details);
+  host.put(F.root);
 }
 
 function renderFilters(filters) {
   const sp = sportObj();
-  const names = Object.keys(filters);
+  const host = $("filters");
+  if (!Object.keys(filters).length) { F.key = null; host.put(); return; }
+  const key = `${S.sport}.${S.table}`;
+  if (F.key !== key || !host.contains(F.root)) buildFilters(key, filters, sp, host);
   const act = Object.entries(S.filters).filter(([, v]) => v);
-  const wasOpen = $("filters").querySelector("details")?.open;
-  $("filters").put(names.length ? [
-    el("div", { class: "chips", style: "margin-top:1rem", role: "group", "aria-label": t("sp.filters") },
-      act.map(([k, v]) => chip(`${t("sp.f." + k)} : ${v}  ×`, true, () => setFilter(k, ""))),
-      act.length > 1 ? el("button", { class: "btn small ghost", type: "button", onclick: () => { S.filters = {}; url(); loadTable(); } }, t("reset")) : null),
-    el("details", { class: "filters", open: wasOpen ?? (window.innerWidth >= 960 || act.length === 0 && false) },
-      el("summary", {}, t("sp.filters") + (act.length ? ` (${act.length})` : "")),
-      names.map((n) => n === "season" ? seasonPicker(sp) : valuePicker(n, filters[n])))] : []);
+  syncChips(F.active, act.map(([k, v]) => ({ k, label: `${t("sp.f." + k)} : ${v}  ×`, pressed: true, onclick: () => setFilter(k, "") })));
+  F.reset.hidden = act.length < 2;
+  F.summary.textContent = t("sp.filters") + (act.length ? ` (${act.length})` : "");
+  F.panels.forEach((p) => p.update());
 }
 
 (async function init() {

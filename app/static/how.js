@@ -9,7 +9,7 @@ addStrings({
     "how.s3.t": "Staging", "how.s3.p": "Types, noms et nettoyage. Premiers tests : clés uniques, valeurs attendues.",
     "how.s4.t": "Intermédiaire et marts", "how.s4.p": "Un grain commun pour tous les sports : c'est ce qui rend les comparaisons possibles.",
     "how.s5.t": "Analyses et application", "how.s5.p": "Douze modèles SQL, puis cette application, qui ne lit que des agrégats.",
-    "how.orch": "Airflow relance une étape en échec jusqu'à 4 essais, avec un délai qui s'allonge. dbt build exécute les tests après chaque modèle.",
+    "how.orch": "Airflow relance une étape en échec jusqu'à 3 fois (4 essais au total), avec un délai qui s'allonge. dbt build exécute les tests après chaque modèle.",
     "how.q": "Qualité : les tests dbt", "how.q.p": "Chaque test vérifie une promesse sur les données : clé unique, valeur jamais vide, relation entre tables. Les résultats ci-dessous sont lus dans l'entrepôt.",
     "how.pass": "réussis", "how.warn": "avertissement", "how.warns": "avertissements", "how.fail": "échecs", "how.last": "Dernière exécution",
     "how.warn.p": "Avertissement conservé visible : {0}.",
@@ -26,7 +26,7 @@ addStrings({
     "how.guard": "Garde-fous de l'application",
     "how.gd1.t": "Rôle limité", "how.gd1.p": "Le compte de base de données n'a que le droit de lire les marts, les analyses et les métadonnées. Il ne voit ni les tables brutes ni le staging.",
     "how.gd2.t": "Transaction en lecture seule", "how.gd2.p": "Chaque connexion est ouverte en lecture seule : même un bug ne pourrait rien modifier.",
-    "how.gd3.t": "Requêtes listées et bornées", "how.gd3.p": "Seules les requêtes déclarées dans le catalogue sont possibles, valeurs liées en paramètres, 500 lignes au plus, 8 secondes au plus.",
+    "how.gd3.t": "Requêtes listées et bornées", "how.gd3.p": "Seules les requêtes déclarées dans le catalogue sont possibles, valeurs liées en paramètres, 8 secondes au plus. Exploration et analyses : 500 lignes au plus par réponse ; comparaison : 5 000 points au plus ; lignage : le graphe entier, de taille fixe.",
   },
   en: {
     "how.title": "How it's built", "how.h1": "How it's built",
@@ -37,7 +37,7 @@ addStrings({
     "how.s3.t": "Staging", "how.s3.p": "Types, names and cleaning. First tests: unique keys, expected values.",
     "how.s4.t": "Intermediate and marts", "how.s4.p": "One common grain for all sports: this is what makes comparisons possible.",
     "how.s5.t": "Analyses and application", "how.s5.p": "Twelve SQL models, then this application, which only reads aggregates.",
-    "how.orch": "Airflow retries a failed step up to 4 times, with a growing delay. dbt build runs the tests after every model.",
+    "how.orch": "Airflow retries a failed step up to 3 times (4 attempts in all), with a growing delay. dbt build runs the tests after every model.",
     "how.q": "Quality: the dbt tests", "how.q.p": "Each test checks a promise about the data: unique key, never empty, relation between tables. The results below are read from the warehouse.",
     "how.pass": "passed", "how.warn": "warning", "how.warns": "warnings", "how.fail": "failures", "how.last": "Last run",
     "how.warn.p": "Warning kept visible: {0}.",
@@ -54,7 +54,7 @@ addStrings({
     "how.guard": "Application safeguards",
     "how.gd1.t": "Limited role", "how.gd1.p": "The database account can only read the marts, the analyses and the metadata. It sees neither the raw tables nor staging.",
     "how.gd2.t": "Read-only transaction", "how.gd2.p": "Every connection is opened read only: even a bug could not change anything.",
-    "how.gd3.t": "Listed and bounded queries", "how.gd3.p": "Only queries declared in the catalogue are possible, values bound as parameters, 500 rows at most, 8 seconds at most.",
+    "how.gd3.t": "Listed and bounded queries", "how.gd3.p": "Only queries declared in the catalogue are possible, values bound as parameters, 8 seconds at most. Exploration and analyses: at most 500 rows per response; comparison: at most 5,000 points; lineage: the whole graph, whose size is fixed.",
   },
 });
 
@@ -137,7 +137,7 @@ function paintLineage() {
   const up = sel ? related(sel, H.parents) : new Set();
   const down = sel ? related(sel, H.children) : new Set();
   const q = H.query.toLowerCase();
-  document.querySelectorAll("#lineage .node").forEach((n) => {
+  document.querySelectorAll("#lineage-graph .node").forEach((n) => {
     const name = n.dataset.node;
     n.className = "node" + (name === sel ? " sel" : up.has(name) ? " up" : down.has(name) ? " down" : (sel || q) && !(q && name.toLowerCase().includes(q)) ? " dim" : "");
     n.setAttribute("aria-pressed", String(name === sel));
@@ -166,7 +166,7 @@ async function lineage() {
   box.put(
     el("input", { type: "search", placeholder: t("how.lin.search"), "aria-label": t("how.lin.search"), oninput: (e) => { H.query = e.target.value.trim(); paintLineage(); } }),
     el("div", { class: "key" }, el("span", {}, el("i", { style: "border-color:var(--c-baseball)" }), t("how.lin.up")), el("span", {}, el("i", { style: "border-color:var(--c-nfl)" }), t("how.lin.down")), el("span", {}, el("i", { style: "border-color:var(--ink)" }), t("how.lin.sel"))),
-    el("div", { class: "layers", id: "lineage" },
+    el("div", { class: "layers", id: "lineage-graph" },
       LAYERS.filter((l) => d.nodes.some((n) => n.layer === l)).map((layer) => el("div", { class: "layer" },
         el("h3", {}, t("layer." + layer) + " (" + d.nodes.filter((n) => n.layer === layer).length + ")"),
         el("div", { class: "nodes" }, d.nodes.filter((n) => n.layer === layer).map((n) =>

@@ -53,16 +53,23 @@ async function draw() {
   } catch (e) { if (my === C.token) errorState(box, e, draw); }
 }
 
+// Built once, then only updated: the buttons keep their DOM nodes, so keyboard focus stays where it was.
+const CTL = { metricBtns: {}, chips: null };
 function controls() {
-  const metrics = el("div", { class: "cards metrics", role: "radiogroup", "aria-label": t("cmp.metric") },
-    C.metrics.map((m) => el("button", { type: "button", class: "card", role: "radio", "aria-checked": String(m.id === C.metric),
-      onclick: () => { C.metric = m.id; controls(); draw(); } },
-      el("h3", {}, t(`cmp.m.${m.id}.t`)), el("span", { class: "muted small" }, t(`cmp.m.${m.id}.p`)))));
-  const sports = el("div", { class: "chips", role: "group", "aria-label": t("cmp.sports") },
-    C.sports.map((s) => chip(sportShort(s.id), C.on.has(s.id), () => { C.on.has(s.id) ? C.on.delete(s.id) : C.on.add(s.id); controls(); draw(); }, { dot: sportColor(s.id) })),
-    el("button", { class: "btn small ghost", type: "button", onclick: () => { C.on = new Set(C.sports.map((s) => s.id)); controls(); draw(); } }, t("cmp.all")),
-    el("button", { class: "btn small ghost", type: "button", onclick: () => { C.on = new Set(); controls(); draw(); } }, t("cmp.none")));
-  $("controls").put(el("h2", { style: "margin-top:1rem" }, t("cmp.metric")), metrics, el("h2", { style: "margin-top:1.4rem" }, t("cmp.sports")), sports);
+  if (!CTL.chips) {
+    const metrics = el("div", { class: "cards metrics", role: "group", "aria-label": t("cmp.metric") },
+      C.metrics.map((m) => (CTL.metricBtns[m.id] = el("button", { type: "button", class: "card", "aria-pressed": "false",
+        onclick: () => { C.metric = m.id; controls(); draw(); } },
+        el("h3", {}, t(`cmp.m.${m.id}.t`)), el("span", { class: "muted small" }, t(`cmp.m.${m.id}.p`))))));
+    CTL.chips = el("div", { class: "chips", role: "group", "aria-label": t("cmp.sports") });
+    CTL.all = el("button", { class: "btn small ghost", type: "button", onclick: () => { C.on = new Set(C.sports.map((s) => s.id)); controls(); draw(); } }, t("cmp.all"));
+    CTL.none = el("button", { class: "btn small ghost", type: "button", onclick: () => { C.on = new Set(); controls(); draw(); } }, t("cmp.none"));
+    $("controls").put(el("h2", { style: "margin-top:1rem" }, t("cmp.metric")), metrics, el("h2", { style: "margin-top:1.4rem" }, t("cmp.sports")),
+      CTL.chips, el("div", { class: "actions", style: "margin-top:0.4rem" }, CTL.all, CTL.none));
+  }
+  for (const m of C.metrics) CTL.metricBtns[m.id].setAttribute("aria-pressed", String(m.id === C.metric));
+  syncChips(CTL.chips, C.sports.map((s) => ({ k: s.id, label: sportShort(s.id), pressed: C.on.has(s.id), dot: sportColor(s.id),
+    onclick: () => { C.on.has(s.id) ? C.on.delete(s.id) : C.on.add(s.id); controls(); draw(); } })));
 }
 
 async function homeAdvantage() {
