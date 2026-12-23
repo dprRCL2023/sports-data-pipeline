@@ -12,7 +12,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-MAX_ROWS = 500  # hard cap on rows returned by any endpoint
+# Cap on rows per response for exploration and analyses. Other endpoints have their own bounds:
+# /api/compare returns at most 5000 points, /api/quality/{model} at most 200 tests, and
+# /api/lineage returns the whole graph, whose size is fixed.
+MAX_ROWS = 500
 MAX_OFFSET = 2000
 
 

@@ -61,7 +61,19 @@ def _sport(sport_id: str) -> catalog.Sport:
     return sport
 
 
+def _has_nul(value) -> bool:
+    """True if a bound parameter (or an item of a list parameter) contains a NUL character."""
+    if isinstance(value, str):
+        return "\x00" in value
+    if isinstance(value, (list, tuple)):
+        return any(_has_nul(v) for v in value)
+    return False
+
+
 def _query(query, params=None):
+    # PostgreSQL text cannot hold NUL: psycopg2 raises ValueError, which would be a 500.
+    if _has_nul(params):
+        raise HTTPException(422, "a NUL character is not allowed in a filter")
     try:
         return db.run(query, params)
     except psycopg2.errors.UndefinedTable as exc:

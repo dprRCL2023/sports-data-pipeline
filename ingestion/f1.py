@@ -42,13 +42,15 @@ def seasons() -> list[int]:
 
 
 def is_volatile(key: str, today: date | None = None) -> bool:
-    """True for pages that still change: the current season and the driver / constructor lists.
+    """True for pages that still change: the current and previous seasons, the driver / constructor lists.
 
-    Past seasons are final, so their cached pages are reused for ever. Reading a cached page of
+    Older seasons are final, so their cached pages are reused for ever. Reading a cached page of
     the current season would freeze it at the first load (and `_loaded_at` would still look fresh).
+    The previous season stays volatile too: on 1 January a season cached in September would
+    otherwise stay incomplete for good.
     """
     today = today or date.today()
-    return key in ("drivers", "constructors") or key.endswith(f"_{today.year}")
+    return key in ("drivers", "constructors") or key.endswith((f"_{today.year}", f"_{today.year - 1}"))
 
 
 def get_json(session: requests.Session, cache: Path, key: str, path: str, offset: int = 0) -> dict:

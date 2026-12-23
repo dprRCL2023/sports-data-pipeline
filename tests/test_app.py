@@ -86,6 +86,10 @@ def test_search_filter_escapes_wildcards(client, rec):
         ("/api/explore/nfl/saisons?limit=501", 422),
         ("/api/explore/nfl/saisons?limit=0", 422),
         ("/api/explore/nfl/saisons?offset=2001", 422),
+        # a NUL character cannot be stored in PostgreSQL text: 422, not an unhandled ValueError (500)
+        ("/api/explore/nfl/equipes?team_code=%00", 422),
+        ("/api/explore/tennis/joueurs?player_name=ab%00cd", 422),
+        ("/api/quality/mart%00x", 422),
         ("/api/compare?metric=nope", 404),
         ("/api/compare?metric=matches&sports=nfl,evil", 422),
         ("/api/analyses/an_01_avantage_domicile;drop", 404),

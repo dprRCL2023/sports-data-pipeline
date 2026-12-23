@@ -34,6 +34,20 @@ def dbt_command(args: str, target: str) -> str:
     )
 
 
+def build_and_publish(args: str, target: str) -> str:
+    """dbt command followed, in the same shell command, by the publication of its results.
+
+    The publication runs even when dbt fails (a failed test must show on the quality page),
+    then the command exits with dbt's own code, so the task still fails. If dbt succeeded,
+    a publication failure fails the task.
+    """
+    return (
+        f"{dbt_command(args, target)}; rc=$?; "
+        f"(cd /opt/airflow && python scripts/publish_dbt_metadata.py /tmp/dbt_target/{target}); prc=$?; "
+        "if [ $rc -ne 0 ]; then exit $rc; fi; exit $prc"
+    )
+
+
 def build_sport_dag(sport: str, description: str) -> DAG:
     """DAG `sports_<sport>`: download, load into raw_<sport>, `dbt build --select tag:<sport>`.
 
@@ -68,12 +82,9 @@ def build_sport_dag(sport: str, description: str) -> DAG:
         )
         build = BashOperator(
             task_id="dbt_build",
-            bash_command=dbt_command(f"build --select tag:{sport}", sport),
+            # Also copies test results and lineage to the `meta` schema (read by the web
+            # application), in the same command, so that a failed test is published too.
+            bash_command=build_and_publish(f"build --select tag:{sport}", sport),
         )
-        # Copies test results and lineage to the `meta` schema, which the web application reads.
-        publish = BashOperator(
-            task_id="publish_dbt_metadata",
-            bash_command=f"cd /opt/airflow && python scripts/publish_dbt_metadata.py /tmp/dbt_target/{sport}",
-        )
-        download >> load >> freshness >> build >> publish
+        download >> load >> freshness >> build
     return dag

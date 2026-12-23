@@ -111,10 +111,10 @@ relative as (
 select
     r.population,
     r.age,
-    count(*)                                          as observations,
+    count(r.relative_level)                           as observations,
     avg(r.relative_level)::numeric(7, 4)              as avg_relative_level,
     max(r.min_obs)                                    as min_obs
 from relative r
 join min_seasons m on m.population = r.population and r.player_seasons >= m.needed
 group by r.population, r.age
-having count(*) >= max(r.min_obs)
+having count(r.relative_level) >= max(r.min_obs)

@@ -36,11 +36,11 @@ def main() -> int:
         return 1
     for dag_id in sorted(EXPECTED - {"sports_master_daily"}):
         tasks = {t.task_id for t in bag.dags[dag_id].tasks}
-        if not {"download", "load_raw", "dbt_source_freshness", "dbt_build", "publish_dbt_metadata"} <= tasks:
+        if not {"download", "load_raw", "dbt_source_freshness", "dbt_build"} <= tasks:
             print(f"{dag_id}: missing tasks, found {sorted(tasks)}")
             return 1
     master_tasks = {t.task_id for t in bag.dags["sports_master_daily"].tasks}
-    if not {"dbt_cross_sport", "dbt_analyses", "dbt_docs", "publish_dbt_metadata"} <= master_tasks:
+    if not {"dbt_cross_sport", "dbt_analyses", "dbt_docs"} <= master_tasks:
         print(f"master DAG tasks incomplete: {sorted(master_tasks)}")
         return 1
     print(f"OK: {len(found)} DAGs import cleanly")
