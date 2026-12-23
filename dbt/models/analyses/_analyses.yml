@@ -48,7 +48,7 @@ models:
           - value_between:
               arguments: {min_value: 0, max_value: 10}
   - name: an_05_regularite_champions
-    description: "Analyse 05. Concentration des titres et plus longue série de titres consécutifs, par compétition."
+    description: "Analyse 05. Concentration des titres et plus longue série de titres consécutifs, par compétition (ex æquo listés, un seul champion par saison)."
     columns:
       - name: competition
         data_tests: [not_null, unique]

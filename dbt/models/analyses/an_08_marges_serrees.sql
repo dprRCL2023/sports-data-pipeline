@@ -6,7 +6,9 @@ Méthode : saison régulière, tous les matchs avec un score. Un match est "serr
           points), baseball 1 point (un run), hockey 1 point (un but). Sont aussi donnés l'écart relatif moyen
           (écart / total des points) et la part des nuls.
 Limites : le seuil dépend du sport, donc la part de matchs serrés mesure "à un coup de score près", pas une
-          égalité de situation entre sports. Les matchs nuls du baseball et du hockey viennent d'anciennes règles.
+          égalité de situation entre sports. La source hockey ne couvre que 2010 et après, sans nuls
+          (aucun nul n'est à lire comme une ancienne règle) : prolongations et tirs au but y gonflent la part des
+          écarts d'un but. Les rares nuls du baseball viennent d'anciennes règles (parties arrêtées).
 -#}
 with games as (
 

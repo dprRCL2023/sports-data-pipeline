@@ -2,8 +2,8 @@
 Analyse 10. Formule 1 : la pole et la fiabilité.
 Question : la pole position mène-t-elle toujours à la victoire, et les voitures vont-elles plus souvent au bout ?
 Méthode : par décennie, sur les Grands Prix du championnat du monde. pole_win_rate = courses gagnées par le pilote
-          parti en première ligne de la grille / courses où une pole est enregistrée. finish_rate = part des
-          engagements classés à l'arrivée ou à un tour ou plus (statut Finished ou "+n Lap").
+          parti de la case 1 de la grille (grid = 1, la pole position ; la case 2 de la première ligne n'est pas comptée) / courses où une pole est enregistrée. finish_rate = part des
+          engagements classés à l'arrivée ou à un tour ou plus (statut Finished, "+n Lap(s)" jusqu'en 2022 ou "Lapped" depuis 2023).
 Limites : la grille 1 n'est pas toujours la pole (pénalités de grille) ; les statuts de la source ont
           changé de précision avec le temps.
 -#}

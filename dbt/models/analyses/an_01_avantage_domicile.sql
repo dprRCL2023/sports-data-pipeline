@@ -4,7 +4,7 @@ Question : à quel point jouer à domicile augmente-t-il les chances de gagner, 
 Méthode : matchs de saison régulière (pas de séries éliminatoires), hors sites neutres, hors nuls.
           home_win_rate = victoires à domicile / matchs décidés. Une ligne par sport et par décennie,
           plus une ligne period = 'toutes' pour la période entière.
-Limites : le basket couvre 1946 à 2015, le hockey 2010 à aujourd'hui, le baseball 1871 à 2025 (si chargé).
+Limites : le basket couvre 1946 à 2015, le hockey 2010 à aujourd'hui, le baseball 1871-1965 et 2023-2025 (trou 1966-2022).
 Sources : int_matchs_equipes (NFL, baseball, NBA, NHL).
 -#}
 with games as (

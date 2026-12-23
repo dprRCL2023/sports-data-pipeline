@@ -13,6 +13,9 @@ Populations et mesures :
   f1            taux de podiums, au moins 8 courses, 5 saisons ou plus
   nfl_qb        points fantasy PPR par match, quarterbacks, au moins 8 matchs et 100 passes, 6 saisons ou plus
   nfl_rb        idem, running backs, au moins 8 matchs et 80 courses, 6 saisons ou plus
+          Les saisons à métrique nulle (0 podium en F1, 0 victoire au tennis) sont INCLUSES : les écarter biaiserait
+          l'âge de pic (surtout en F1, où les podiums sont rares). Sont écartés : le baseball avec un OPS nul,
+          la NFL avec zéro point fantasy, et les joueurs dont toute la carrière retenue est à zéro.
 Limites : l'âge du baseball est une année de saison moins l'année de naissance (précision +/- 1 an) ;
           les âges aux extrémités ont peu d'observations et sont écartés par min_obs.
 -#}
@@ -40,7 +43,6 @@ tennis_seasons as (
     from tennis_sides
     group by tour, player_id, season
     having count(*) >= 20
-       and avg(won::numeric) > 0
 
 ),
 
@@ -57,7 +59,7 @@ f1_seasons as (
     select 'f1' as population, driver_id as player_id, season, age,
            podiums::numeric / races as metric, 25 as min_obs
     from {{ ref('mart_f1_pilotes_saisons') }}
-    where races >= 8 and age is not null and podiums > 0
+    where races >= 8 and age is not null
 
 ),
 
@@ -99,7 +101,7 @@ relative as (
         a.population,
         a.age,
         a.min_obs,
-        a.metric / avg(a.metric) over (partition by a.population, a.player_id) as relative_level,
+        a.metric / nullif(avg(a.metric) over (partition by a.population, a.player_id), 0) as relative_level,
         count(*) over (partition by a.population, a.player_id)                 as player_seasons
     from all_seasons a
     where a.age between 17 and 45

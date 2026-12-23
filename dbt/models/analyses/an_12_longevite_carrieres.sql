@@ -4,11 +4,14 @@ Question : combien de saisons dure une carrière selon le sport ?
 Méthode : durée = dernière saison - première saison + 1, pour les joueurs dont la carrière est considérée terminée
           (dernière saison au moins 3 ans avant la dernière saison chargée du sport). Populations :
   baseball    joueurs Lahman avec au moins 1 présence au bâton (début et dernier match)
-  tennis_atp, tennis_wta  joueurs du circuit principal avec au moins 20 matchs
+  tennis_atp, tennis_wta  joueurs ayant disputé au moins 20 matchs sur le circuit principal ou les Challengers (WTA : circuit principal seul, la source n'a pas de Challenger)
   f1          pilotes avec au moins 1 course
-  nfl         joueurs avec au moins 1 saison dans les statistiques (1999 et après), premiers matchs depuis 1999
+  nfl         joueurs avec au moins 1 saison dans les statistiques, dont la première saison est postérieure à 1999 (2000 et après)
 Limites : la NFL n'a des statistiques qu'à partir de 1999, donc les carrières commencées avant sont tronquées
-          (le calcul ne garde que celles qui ont débuté en 1999 ou après) ; les joueurs encore actifs sont exclus.
+          (le calcul ne garde que celles qui ont débuté en 2000 ou après) ; les joueurs encore actifs sont exclus.
+          Les seuils d'entrée diffèrent d'un sport à l'autre (1 course en F1, 1 présence au bâton au baseball,
+          20 matchs au tennis, 1 saison NFL) : la durée médiane mesure en partie le seuil, la comparaison entre
+          sports est donc fragile.
 -#}
 with spans as (
 

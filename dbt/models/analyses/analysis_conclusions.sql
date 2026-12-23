@@ -18,11 +18,18 @@ c02_dec as (
     select sport, (season / 10) * 10 as decade, avg(avg_total_score) as a, count(*) as n
     from {{ ref('an_02_evolution_scoring') }}
     group by 1, 2
-    having count(*) >= 5
+    having count(*) >= 3
+),
+c02_gap as (
+    select sport, lag(season) over (partition by sport order by season) as before_gap, season as after_gap
+    from {{ ref('an_02_evolution_scoring') }}
 ),
 c02 as (
-    select 'Score total moyen par match, première puis dernière décennie observée : '
-        || string_agg(f.sport || ' ' || round(f.a, 1) || ' (' || f.decade || 's) puis ' || round(l.a, 1) || ' (' || l.decade || 's)', ' ; ' order by f.sport) || '.' as t
+    select 'Score total moyen par match, première puis dernière décennie observée (au moins 3 saisons, nombre de saisons entre parenthèses) : '
+        || string_agg(f.sport || ' ' || round(f.a, 1) || ' (' || f.decade || 's, ' || f.n || ' saisons) puis ' || round(l.a, 1) || ' (' || l.decade || 's, ' || l.n || ' saisons)', ' ; ' order by f.sport)
+        || coalesce((select '. Trou de données : ' || string_agg(sport || ' sans saison entre ' || before_gap || ' et ' || after_gap, ' ; ' order by sport)
+                     from c02_gap where after_gap - before_gap > 5), '')
+        || '.' as t
     from (select distinct on (sport) * from c02_dec order by sport, decade) f
     join (select distinct on (sport) * from c02_dec order by sport, decade desc) l using (sport)
     where f.decade < l.decade
@@ -40,21 +47,29 @@ c03 as (
 ),
 
 c04_avg as (
-    select sport, avg(balance_ratio) as r, count(*) as n
+    select sport, avg(balance_ratio) as r, count(*) as n, avg(avg_games_per_team) as g, max(season) as last_season
     from {{ ref('an_04_equilibre_competitif') }}
     where season >= 2000
     group by sport
     having count(*) >= 5
 ),
+c04_out as (
+    select string_agg(sport || ' (' || n || ' saisons depuis 2000)', ', ' order by sport) as t
+    from (select sport, count(*) as n from {{ ref('an_04_equilibre_competitif') }} where season >= 2000 group by sport) x
+    where sport not in (select sport from c04_avg)
+),
 c04 as (
-    select 'Ratio d''inégalité entre équipes depuis 2000 (1 = parité parfaite, plus haut = plus inégal) : '
-        || string_agg(sport || ' ' || round(r, 2), ' ; ' order by r) || '. Le plus équilibré est ' || (array_agg(sport order by r))[1] || '.' as t
+    select 'Ratio d''inégalité entre équipes depuis 2000 (1 = parité parfaite, plus haut = plus inégal ; matchs par équipe et dernière saison entre parenthèses) : '
+        || string_agg(sport || ' ' || round(r, 2) || ' (' || round(g) || ' matchs, jusqu''en ' || last_season || ')', ' ; ' order by r)
+        || '. Le plus équilibré est ' || (array_agg(sport order by r))[1] || '.'
+        || coalesce(' Exclus (moins de 5 saisons) : ' || (select t from c04_out) || '.', '')
+        || ' À niveau égal entre les équipes, le ratio monte avec le nombre de matchs par équipe : comparer deux sports avec des calendriers très différents est fragile.' as t
     from c04_avg
 ),
 
 c05 as (
     select 'Recordman de titres par compétition : '
-        || (select string_agg(competition || ' ' || top_champion || ' ' || top_titles || ' sur ' || seasons || ' (' || round(top_share * 100) || ' %)', ' ; ' order by top_share desc)
+        || (select string_agg(competition || ' ' || top_champions || ' ' || top_titles || ' sur ' || seasons || ' (' || round(top_share * 100) || ' %)', ' ; ' order by top_share desc, competition)
             from {{ ref('an_05_regularite_champions') }})
         || '. La plus longue série de titres consécutifs est de '
         || (select longest_streak || ' (' || string_agg(competition, ', ' order by competition) || ')'
@@ -124,7 +139,8 @@ c11 as (
 
 c12 as (
     select 'Durée médiane de carrière (carrières terminées) : '
-        || string_agg(sport || ' ' || median_seasons || ' saisons (' || players || ' joueurs)', ' ; ' order by median_seasons desc) || '.' as t
+        || string_agg(sport || ' ' || median_seasons || ' saisons (' || players || ' joueurs)', ' ; ' order by median_seasons desc)
+        || '. Les seuils d''entrée diffèrent d''un sport à l''autre (tennis : 20 matchs, circuit principal et Challengers pour l''ATP) : comparaison fragile.' as t
     from {{ ref('an_12_longevite_carrieres') }}
 )
 
