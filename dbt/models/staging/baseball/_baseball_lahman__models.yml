@@ -1,0 +1,57 @@
+version: 2
+
+models:
+  - name: stg_baseball__lahman_people
+    description: One row per person of the Lahman database.
+    data_tests:
+      - volume_check:
+          arguments:
+            min_real: 20000
+            min_synthetic: 3
+    columns:
+      - name: player_id
+        data_tests: [not_null, unique]
+      - name: birth_year
+        data_tests:
+          - value_between:
+              arguments: {min_value: 1800, max_value: 2015}
+  - name: stg_baseball__lahman_batting
+    description: One row per player, season and stint.
+    data_tests:
+      - volume_check:
+          arguments:
+            min_real: 100000
+            min_synthetic: 3
+      - unique_combination:
+          arguments:
+            columns: [player_id, season, stint]
+    columns:
+      - name: player_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_baseball__lahman_people')
+                field: player_id
+      - name: season
+        data_tests:
+          - not_null
+          - value_between:
+              arguments: {min_value: 1871, max_value: 2100}
+      - name: at_bats
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 800}
+  - name: stg_baseball__lahman_teams
+    description: One row per team and season, with the World Series winner flag.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [season, team_id]
+    columns:
+      - name: season
+        data_tests: [not_null]
+      - name: wins
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 170}

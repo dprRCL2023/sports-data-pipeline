@@ -1,0 +1,20 @@
+version: 2
+
+sources:
+  - name: raw_baseball_lahman
+    description: >
+      Lahman Baseball Database (SABR, CC BY-SA 3.0): player biographies, batting lines and
+      team seasons, 1871 to 2025. Loaded unmodified from a CSV mirror of the official release
+      into the same schema as the Retrosheet logs.
+    schema: raw_baseball
+    loaded_at_field: _loaded_at
+    freshness:
+      warn_after: {count: 2, period: day}
+      error_after: {count: 7, period: day}
+    tables:
+      - name: lahman_people
+        description: One row per person (birth year, debut and last game).
+      - name: lahman_batting
+        description: One row per player, season and stint.
+      - name: lahman_teams
+        description: One row per team and season (record, runs, division, league and World Series titles).

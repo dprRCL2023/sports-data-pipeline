@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: raw_basketball
+    description: >
+      Raw historical NBA games with Elo ratings (FiveThirtyEight, CC BY 4.0). Game
+      information originates from Basketball-Reference.com. One row per team and game.
+    schema: raw_basketball
+    loaded_at_field: _loaded_at
+    freshness:
+      warn_after: {count: 2, period: day}
+      error_after: {count: 7, period: day}
+    tables:
+      - name: nba_elo_games
+        description: One row per team and game, 1946-47 to 2014-15 (each game appears twice).

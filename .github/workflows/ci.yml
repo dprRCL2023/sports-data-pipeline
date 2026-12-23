@@ -22,7 +22,7 @@ jobs:
       - name: Lint (ruff)
         run: ruff check .
       - name: Compile every Python file
-        run: python -m compileall -q ingestion airflow scripts tests
+        run: python -m compileall -q ingestion airflow scripts tests app
       - name: Unit tests (no database, no network)
         run: pytest -q
       - name: docker compose config
@@ -96,3 +96,29 @@ jobs:
         run: |
           cd dbt
           dbt docs generate --vars '{volume_profile: synthetic}'
+      - name: Web application smoke test (read-only role, synthetic warehouse)
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+          APP_DB_USER: sports_app
+          APP_DB_PASSWORD: ci-only-app-password
+        run: |
+          PGURL="postgresql://sports:ci-only-password@127.0.0.1:5432/warehouse_synthetic"
+          psql "$PGURL" -v ON_ERROR_STOP=1 -c "create role sports_app login password 'ci-only-app-password'"
+          # the dbt on-run-end hook gives the role SELECT on marts and analyses
+          (cd dbt && dbt build --vars '{volume_profile: synthetic}')
+          python scripts/publish_dbt_metadata.py dbt/target
+          python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 &
+          sleep 5
+          for path in /api/health /api/overview /api/quality /api/lineage /api/analyses /api/explore/nfl/saisons /; do
+            curl -sf "http://127.0.0.1:8000$path" > /dev/null || { echo "FAILED: $path"; exit 1; }
+          done
+          # the role must not be able to write
+          if psql "postgresql://sports_app:ci-only-app-password@127.0.0.1:5432/warehouse_synthetic" -c "create table marts.nope (i int)" 2>/dev/null; then
+            echo "the application role can write"; exit 1
+          fi
+  app-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the web application image
+        run: docker build -f docker/app/Dockerfile -t sports-pipeline-app:ci .

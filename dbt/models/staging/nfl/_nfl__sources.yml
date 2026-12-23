@@ -13,3 +13,7 @@ sources:
         description: One row per scheduled or played NFL game (since 1999).
       - name: teams
         description: Team reference table (code, name, conference, division).
+      - name: players
+        description: One row per player (birth date, position, rookie and last season).
+      - name: player_season_stats
+        description: Regular-season totals per player and season, 1999 on (nflfastR calculate_stats).

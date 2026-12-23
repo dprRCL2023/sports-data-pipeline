@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sports-data-pipeline</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<main>
+  <h1>Sept sports, un entrepôt de données</h1>
+  <p class="lead">Données ouvertes de tennis, football américain, baseball, basket, hockey, Formule 1 et cricket,
+  chargées par un pipeline reproductible (Airflow, dbt, PostgreSQL). Cette page lit l'entrepôt en lecture seule.
+  Explorez un sport, comparez-les, puis ouvrez « Comment c'est construit » pour voir les tests et le lignage.</p>
+  <div id="cards" class="grid"><p class="muted">Chargement...</p></div>
+  <h2>Où aller ensuite</h2>
+  <p><a href="/compare">Comparer les sports</a> · <a href="/analyses">Lire les 12 analyses et leurs conclusions</a> ·
+  <a href="/how">Voir la qualité des données et le lignage</a></p>
+</main>
+<script src="/static/app.js"></script>
+<script>
+chrome("/");
+(async () => {
+  const box = document.getElementById("cards");
+  try {
+    const { sports } = await api("/api/overview");
+    box.replaceChildren(...sports.map((s) => el("div", { class: "card" },
+      el("h3", {}, s.label),
+      el("div", { class: "big" }, s.rows.toLocaleString("fr-FR"), " ", el("span", { class: "muted" }, s.volume_label)),
+      el("div", { class: "muted" }, `Saisons ${s.first_season} à ${s.last_season}`),
+      el("div", { class: "muted" }, "Chargé " + ago(s.loaded_at)),
+      el("div", {}, s.sources.map((x) => el("span", { class: "pill" }, x.licence))),
+      s.note ? el("div", { class: "muted" }, s.note) : "",
+      el("p", {}, el("a", { href: "/sport?sport=" + s.id }, "Explorer →")))));
+  } catch (e) { showError(box, e); }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+version: 2
+
+sources:
+  - name: raw_f1
+    description: >
+      Raw Formula 1 results from the Jolpica F1 API (Ergast successor), 1950 on.
+      Licence CC BY-NC-SA 4.0 (non-commercial, share-alike).
+    schema: raw_f1
+    loaded_at_field: _loaded_at
+    freshness:
+      warn_after: {count: 2, period: day}
+      error_after: {count: 7, period: day}
+    tables:
+      - name: races
+        description: One row per Grand Prix.
+      - name: results
+        description: One row per driver and race (grid, finishing position, points, status).
+      - name: driver_standings
+        description: Final drivers' standings of each season.
+      - name: drivers
+        description: Driver reference table (date of birth, nationality).
+      - name: constructors
+        description: Constructor reference table.

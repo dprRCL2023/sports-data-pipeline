@@ -1,0 +1,42 @@
+version: 2
+
+models:
+  - name: mart_f1_saisons
+    description: One row per Formula 1 season, 1950 on.
+    data_tests:
+      - volume_check:
+          arguments:
+            min_real: 70
+            min_synthetic: 1
+    columns:
+      - name: season
+        data_tests: [not_null, unique]
+      - name: nb_races
+        data_tests:
+          - value_between:
+              arguments: {min_value: 1, max_value: 30}
+      - name: finish_rate
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+      - name: pole_win_rate
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+  - name: mart_f1_pilotes_saisons
+    description: One row per driver and season (results, championship position, age on 30 June).
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [season, driver_id]
+    columns:
+      - name: driver_id
+        data_tests: [not_null]
+      - name: races
+        data_tests:
+          - value_between:
+              arguments: {min_value: 1, max_value: 30}
+      - name: age
+        data_tests:
+          - value_between:
+              arguments: {min_value: 16, max_value: 60}

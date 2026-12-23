@@ -1,0 +1,38 @@
+version: 2
+
+models:
+  - name: mart_basketball_saisons
+    description: One row per NBA season (1946-47 to 2014-15), regular season and playoffs.
+    data_tests:
+      - volume_check:
+          arguments:
+            min_real: 60
+            min_synthetic: 1
+    columns:
+      - name: season
+        data_tests: [not_null, unique]
+      - name: avg_total_points
+        data_tests:
+          - value_between:
+              arguments: {min_value: 60, max_value: 300}
+      - name: home_win_rate
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}
+  - name: mart_basketball_equipes_saisons
+    description: Regular-season record per NBA franchise and season.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [season, franchise]
+    columns:
+      - name: franchise
+        data_tests: [not_null]
+      - name: games_played
+        data_tests:
+          - value_between:
+              arguments: {min_value: 1, max_value: 100}
+      - name: win_pct
+        data_tests:
+          - value_between:
+              arguments: {min_value: 0, max_value: 1}

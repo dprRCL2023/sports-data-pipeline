@@ -16,6 +16,8 @@ import sys
 from datetime import date, timedelta
 from pathlib import Path
 
+from . import synthetic_more
+
 SEED = 20261223
 SURFACES = ["Hard", "Clay", "Grass"]
 
@@ -82,6 +84,7 @@ def _nfl(dest: Path, rnd: random.Random) -> None:
     header = [
         "game_id", "season", "game_type", "week", "gameday", "weekday", "gametime", "away_team",
         "away_score", "home_team", "home_score", "location", "result", "total", "overtime", "stadium",
+        "spread_line",
     ]  # fmt: skip
     rows = []
     for season in (2023, 2024):
@@ -97,13 +100,13 @@ def _nfl(dest: Path, rnd: random.Random) -> None:
                 ot = 1 if a == h else 0
                 gd = day + timedelta(days=7 * rnd_i)
                 rows.append([f"{season}_{week_no:02d}_{away}_{home}", season, "REG", week_no, f"{gd:%Y-%m-%d}",
-                             gd.strftime("%A"), "13:00", away, a, home, h, "Home", h - a, a + h, ot, "Synthetic Stadium"])  # fmt: skip
+                             gd.strftime("%A"), "13:00", away, a, home, h, "Home", h - a, a + h, ot, "Synthetic Stadium", rnd.choice([-3.5, 3.0, 7.0])])  # fmt: skip
             week += 1
         rows.append([f"{season}_21_{teams[0][0]}_{teams[1][0]}", season, "SB", 21, f"{season + 1}-02-10", "Sunday",
-                     "18:30", teams[0][0], 24, teams[1][0], 27, "Neutral", 3, 51, 0, "Synthetic Dome"])  # fmt: skip
+                     "18:30", teams[0][0], 24, teams[1][0], 27, "Neutral", 3, 51, 0, "Synthetic Dome", 2.5])  # fmt: skip
         # Future game without a score (as in the real schedule).
         rows.append([f"{season}_22_{teams[2][0]}_{teams[3][0]}", season, "REG", 22, f"{season + 1}-03-01", "Sunday",
-                     "13:00", teams[2][0], "", teams[3][0], "", "Home", "", "", "", "Synthetic Stadium"])  # fmt: skip
+                     "13:00", teams[2][0], "", teams[3][0], "", "Home", "", "", "", "Synthetic Stadium", ""])  # fmt: skip
     with open(folder / "games.csv", "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(header)
@@ -135,6 +138,7 @@ def generate(dest: Path) -> Path:
     _tennis(dest, rnd)
     _nfl(dest, rnd)
     _baseball(dest, rnd)
+    synthetic_more.generate_all(dest, rnd)
     return dest
 
 

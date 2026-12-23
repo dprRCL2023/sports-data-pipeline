@@ -62,11 +62,18 @@ def build_sport_dag(sport: str, description: str) -> DAG:
         )
         freshness = BashOperator(
             task_id="dbt_source_freshness",
-            bash_command=dbt_command(f"source freshness --select source:raw_{sport}", sport),
+            # raw_<sport>* also matches the sources of the same sport that have a longer name
+            # (raw_baseball_lahman, raw_tennis_tour)
+            bash_command=dbt_command(f"source freshness --select 'source:raw_{sport}*'", sport),
         )
         build = BashOperator(
             task_id="dbt_build",
             bash_command=dbt_command(f"build --select tag:{sport}", sport),
         )
-        download >> load >> freshness >> build
+        # Copies test results and lineage to the `meta` schema, which the web application reads.
+        publish = BashOperator(
+            task_id="publish_dbt_metadata",
+            bash_command=f"cd /opt/airflow && python scripts/publish_dbt_metadata.py /tmp/dbt_target/{sport}",
+        )
+        download >> load >> freshness >> build >> publish
     return dag

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comparer les sports</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<main>
+  <h1>Comparer les sports</h1>
+  <p class="lead">Même indicateur, plusieurs sports. Les valeurs viennent des tables d'analyse de l'entrepôt ;
+  chaque sport est mesuré avec ses propres règles (voir la page Analyses pour les définitions).</p>
+  <div class="row">
+    <label>Indicateur <select id="metric"></select></label>
+  </div>
+  <div class="row checks" id="sports"></div>
+  <div class="row"><button onclick="draw()">Tracer</button></div>
+  <div id="chart" class="chart"></div>
+  <h2>Avantage à domicile, par sport</h2>
+  <div id="home"></div>
+</main>
+<script src="/static/app.js"></script>
+<script>
+chrome("/compare");
+async function draw() {
+  const metric = document.getElementById("metric").value;
+  const sports = [...document.querySelectorAll("#sports input:checked")].map((i) => i.value).join(",");
+  const box = document.getElementById("chart");
+  try {
+    const data = await api(`/api/compare?metric=${metric}&sports=${sports}`);
+    lineChart(box, data.series);
+  } catch (e) { showError(box, e); }
+}
+(async () => {
+  try {
+    const meta = await api("/api/compare/metrics");
+    document.getElementById("metric").replaceChildren(...meta.metrics.map((m) => el("option", { value: m.id }, m.label)));
+    document.getElementById("sports").replaceChildren(...meta.sports.map((s) => el("label", {},
+      el("input", { type: "checkbox", value: s.id, checked: "checked" }), s.label)));
+    draw();
+    const home = await api("/api/analyses/an_01_avantage_domicile");
+    const i = home.columns.indexOf("period");
+    document.getElementById("home").append(table(home.columns, home.rows.filter((r) => r[i] === "toutes")));
+  } catch (e) { showError(document.getElementById("chart"), e); }
+})();
+</script>
+</body>
+</html>

@@ -18,5 +18,7 @@ select
         else 'tie'
     end                                  as winner_side,
     coalesce(nullif(overtime, '')::int, 0) = 1 as went_to_overtime,
-    stadium
+    stadium,
+    nullif(spread_line, '')::numeric     as spread_line,
+    (location = 'Neutral')               as is_neutral
 from {{ source('raw_nfl', 'games') }}

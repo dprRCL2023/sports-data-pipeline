@@ -7,6 +7,7 @@ import check (`check_dags.py`).
 from __future__ import annotations
 
 import ast
+import re
 import sys
 from pathlib import Path
 
@@ -30,9 +31,14 @@ def main() -> int:
         # Airflow's safe mode skips any file that lacks "dag" or "airflow" (re-checked here).
         if path.name != "sports_common.py" and not ("dag" in text and "airflow" in text):
             problems.append(f"{path.name}: would be ignored by Airflow safe mode")
-    for sport in ("tennis", "nfl", "baseball"):
+    for needle in ("publish_dbt_metadata", "tag:analyses", "dbt_analyses"):
+        if needle not in master:
+            problems.append(f"sports_master_daily.py: missing {needle!r}")
+    for sport in ("tennis", "nfl", "baseball", "basketball", "hockey", "f1", "cricket"):
+        if f'"{sport}"' not in master:
+            problems.append(f"sports_master_daily.py: {sport} is not triggered")
         text = (DAGS / f"sports_{sport}.py").read_text()
-        if f'build_sport_dag("{sport}"' not in text:
+        if not re.search(rf'build_sport_dag\(\s*"{sport}"', text):  # the call may be wrapped over lines
             problems.append(f"sports_{sport}.py: build_sport_dag call missing")
     for p in problems:
         print("PROBLEM:", p)

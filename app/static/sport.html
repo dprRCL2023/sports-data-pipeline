@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explorer un sport</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<main>
+  <h1>Explorer un sport</h1>
+  <div class="row">
+    <label>Sport <select id="sport"></select></label>
+    <label>Table <select id="table"></select></label>
+  </div>
+  <div id="filters" class="row"></div>
+  <div id="chartbox" style="display:none">
+    <div class="row"><label>Courbe <select id="ysel"></select></label></div>
+    <div id="chart" class="chart"></div>
+  </div>
+  <h2 id="title"></h2>
+  <div id="result"><p class="muted">Chargement...</p></div>
+  <p class="muted" id="attr"></p>
+</main>
+<script src="/static/app.js"></script>
+<script>
+chrome("/sport");
+const $ = (id) => document.getElementById(id);
+let overview = [], current = null;
+
+function setUrl() {
+  history.replaceState(null, "", "?sport=" + $("sport").value);
+}
+
+function renderFilters(filters) {
+  $("filters").replaceChildren(...Object.keys(filters).map((name) => el("label", {}, name,
+    el("input", { id: "f_" + name, placeholder: filters[name] === "search" ? "contient..." : "", size: 14 }))),
+    el("button", { onclick: load }, "Filtrer"));
+}
+
+async function load() {
+  const sport = $("sport").value, tableId = $("table").value;
+  const params = new URLSearchParams({ limit: "200" });
+  document.querySelectorAll("#filters input").forEach((i) => { if (i.value) params.set(i.id.slice(2), i.value); });
+  try {
+    current = await api(`/api/explore/${sport}/${tableId}?` + params);
+    $("title").textContent = current.label + " (" + current.rows.length + " lignes affichées, 200 au plus)";
+    $("result").replaceChildren(table(current.columns, current.rows));
+    $("attr").textContent = current.sources.map((s) => s.attribution).join(" ");
+    drawChart();
+  } catch (e) { showError($("result"), e); }
+}
+
+function drawChart() {
+  if (!current || !current.chart) { $("chartbox").style.display = "none"; return; }
+  $("chartbox").style.display = "";
+  const ysel = $("ysel");
+  if (!ysel.options.length || ysel.dataset.table !== current.table + current.sport) {
+    ysel.replaceChildren(...current.chart.y.map((y) => el("option", { value: y }, y)));
+    ysel.dataset.table = current.table + current.sport;
+    ysel.onchange = drawChart;
+  }
+  const xi = current.columns.indexOf(current.chart.x), yi = current.columns.indexOf(ysel.value);
+  const groups = {};
+  for (const r of current.rows) {
+    const key = current.columns.filter((c) => ["tour", "circuit", "format_group", "gender"].includes(c)).map((c) => r[current.columns.indexOf(c)]).join(" / ") || ysel.value;
+    (groups[key] = groups[key] || []).push([r[xi], r[yi]]);
+  }
+  for (const k of Object.keys(groups)) groups[k].sort((a, b) => a[0] - b[0]);
+  lineChart($("chart"), groups);
+}
+
+function fillTables() {
+  const sport = overview.find((s) => s.id === $("sport").value);
+  $("table").replaceChildren(...sport.tables.map((t) => el("option", { value: t.id }, t.label)));
+  setUrl();
+  loadFilters();
+}
+
+async function loadFilters() {
+  const sport = $("sport").value, tableId = $("table").value;
+  const probe = await api(`/api/explore/${sport}/${tableId}?limit=1`);
+  renderFilters(probe.filters);
+  load();
+}
+
+(async () => {
+  try {
+    overview = (await api("/api/overview")).sports;
+    $("sport").replaceChildren(...overview.map((s) => el("option", { value: s.id }, s.label)));
+    const want = new URLSearchParams(location.search).get("sport");
+    if (want) $("sport").value = want;
+    $("sport").onchange = fillTables;
+    $("table").onchange = loadFilters;
+    fillTables();
+  } catch (e) { showError($("result"), e); }
+})();
+</script>
+</body>
+</html>

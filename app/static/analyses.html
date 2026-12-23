@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analyses</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<main>
+  <h1>Douze analyses croisées</h1>
+  <p class="lead">Chaque analyse est un modèle SQL documenté dans <code>dbt/models/analyses/</code>. La phrase de
+  conclusion est calculée par une requête sur les données chargées : si les données changent, la phrase change.</p>
+  <div id="list"><p class="muted">Chargement...</p></div>
+</main>
+<script src="/static/app.js"></script>
+<script>
+chrome("/analyses");
+// For analyses that are time series, draw a chart: [x column, y column, series column]
+const CHARTS = {
+  an_02_evolution_scoring: ["season", "scoring_index", "sport"],
+  an_03_saisonnalite: ["month_no", "share", "sport"],
+  an_04_equilibre_competitif: ["season", "balance_ratio", "sport"],
+  an_06_age_pic: ["age", "avg_relative_level", "population"],
+};
+
+async function open(id, holder) {
+  holder.replaceChildren(el("p", { class: "muted" }, "Chargement..."));
+  try {
+    const data = await api("/api/analyses/" + id + "?limit=500");
+    const out = [];
+    const spec = CHARTS[id];
+    if (spec) {
+      const [xi, yi, si] = spec.map((c) => data.columns.indexOf(c));
+      const series = {};
+      for (const r of data.rows) (series[r[si]] = series[r[si]] || []).push([r[xi], r[yi]]);
+      for (const k of Object.keys(series)) series[k].sort((a, b) => a[0] - b[0]);
+      const box = el("div", { class: "chart" });
+      out.push(box);
+      holder.replaceChildren(...out);
+      lineChart(box, series);
+    }
+    holder.append(table(data.columns, data.rows));
+  } catch (e) { showError(holder, e); }
+}
+
+(async () => {
+  const box = document.getElementById("list");
+  try {
+    const { analyses } = await api("/api/analyses");
+    box.replaceChildren(...analyses.map((a, n) => {
+      const holder = el("div", {});
+      return el("div", { class: "card", style: "margin-bottom:0.8rem" },
+        el("h3", {}, (n + 1) + ". " + a.title),
+        el("div", { class: "concl" }, a.conclusion || "Conclusion indisponible (modèle non construit)."),
+        el("button", { onclick: () => open(a.id, holder) }, "Voir les données"),
+        el("span", { class: "muted" }, "  modèle : " + a.id), holder);
+    }));
+  } catch (e) { showError(box, e); }
+})();
+</script>
+</body>
+</html>

@@ -1,6 +1,9 @@
 # Local development and CI (the Docker images pin their own copies)
 -r requirements.txt
+-r requirements-app.txt
 dbt-core==1.11.17
 dbt-postgres==1.11.0
 pytest==8.4.2
 ruff==0.17.8
+httpx==0.29.0
+PyYAML==6.0.5

@@ -1,0 +1,70 @@
+version: 2
+
+models:
+  - name: stg_tennis__tour_matches
+    description: >
+      One row per tour-level match: ATP and WTA main tours since 1968, ATP Challenger and tour
+      qualifying since 1978. Futures/ITF are not loaded.
+    data_tests:
+      - volume_check:
+          arguments:
+            min_real: 200000
+            min_synthetic: 10
+    columns:
+      - name: match_id
+        data_tests: [not_null, unique]
+      - name: tour
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [atp, wta]
+      - name: circuit
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [main, challenger, tour_qualifying]
+      - name: season
+        data_tests:
+          - not_null
+          - value_between:
+              arguments: {min_value: 1968, max_value: 2100}
+      - name: surface
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [Hard, Clay, Grass, Carpet]
+      - name: best_of
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [1, 3, 5]
+                quote: false
+      - name: winner_id
+        data_tests: [not_null]
+      - name: loser_id
+        data_tests: [not_null]
+      - name: winner_age
+        data_tests:
+          - value_between:
+              arguments: {min_value: 12, max_value: 60}
+      - name: loser_age
+        data_tests:
+          - value_between:
+              arguments: {min_value: 12, max_value: 60}
+      - name: winner_rank
+        data_tests:
+          - value_between:
+              arguments: {min_value: 1, max_value: 5000}
+  - name: stg_tennis__tour_players
+    description: One row per tour player (ATP and WTA ids overlap, so the key is tour plus id).
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [tour, player_id]
+    columns:
+      - name: player_id
+        data_tests: [not_null]
+      - name: birth_year
+        data_tests:
+          - value_between:
+              arguments: {min_value: 1880, max_value: 2015}

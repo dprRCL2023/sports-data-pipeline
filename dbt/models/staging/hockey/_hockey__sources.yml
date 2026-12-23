@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: raw_hockey
+    description: >
+      Raw NHL schedule and scores (SportsDataverse compilation, CC BY 4.0; upstream is the
+      public NHL API, whose own terms are not covered by that licence). Final scores only.
+    schema: raw_hockey
+    loaded_at_field: _loaded_at
+    freshness:
+      warn_after: {count: 2, period: day}
+      error_after: {count: 7, period: day}
+    tables:
+      - name: nhl_schedule
+        description: One row per scheduled or played NHL game, 2010-11 on (future games have no score).

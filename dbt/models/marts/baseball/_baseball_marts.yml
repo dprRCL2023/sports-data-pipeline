@@ -31,4 +31,4 @@ models:
     - value_between:
         arguments:
           min_value: 1
-          max_value: 20
+          max_value: 25  # 1871, the first season, averaged 20.9 runs per game
