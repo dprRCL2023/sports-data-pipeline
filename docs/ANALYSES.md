@@ -16,6 +16,10 @@ Data covered when this file was generated:
 | nfl | 7,548 | 1999 to 2026 |
 | tennis | 602,042 | 1968 to 2026 |
 
+Note: the baseball range is not continuous. Retrosheet game logs for **1966 to 2022 are
+missing** (source unreachable at load time), so "1871 to 2025" means seasons 1871-1965 and
+2023-2025 for games. Lahman (yearly statistics) is complete. See the README.
+
 ## an_01_avantage_domicile
 
 Model: `dbt/models/analyses/an_01_avantage_domicile.sql`
@@ -26,7 +30,7 @@ Question : à quel point jouer à domicile augmente-t-il les chances de gagner, 
 Méthode : matchs de saison régulière (pas de séries éliminatoires), hors sites neutres, hors nuls.
           home_win_rate = victoires à domicile / matchs décidés. Une ligne par sport et par décennie,
           plus une ligne period = 'toutes' pour la période entière.
-Limites : le basket couvre 1946 à 2015, le hockey 2010 à aujourd'hui, le baseball 1871 à 2025 (si chargé).
+Limites : le basket couvre 1946 à 2015, le hockey 2010 à aujourd'hui, le baseball 1871-1965 et 2023-2025 (trou 1966-2022).
 Sources : int_matchs_equipes (NFL, baseball, NBA, NHL).
 ```
 
@@ -45,7 +49,7 @@ Méthode : score total moyen par match et par saison (saison régulière). scori
 Limites : saisons de moins de 50 matchs écartées (saison en cours, jeux incomplets).
 ```
 
-**Conclusion (computed):** Score total moyen par match, première puis dernière décennie observée : baseball 14.3 (1870s) puis 8.4 (1960s) ; basketball 183.3 (1950s) puis 198.5 (2010s) ; cricket_t20 155.0 (2010s) puis 157.1 (2020s) ; hockey 5.6 (2010s) puis 6.2 (2020s) ; nfl 42.3 (2000s) puis 45.8 (2020s).
+**Conclusion (computed):** Score total moyen par match, première puis dernière décennie observée (au moins 3 saisons, nombre de saisons entre parenthèses) : baseball 14.3 (1870s, 9 saisons) puis 9.0 (2020s, 3 saisons) ; basketball 146.9 (1940s, 3 saisons) puis 198.5 (2010s, 6 saisons) ; cricket_t20 156.1 (2000s, 3 saisons) puis 157.1 (2020s, 7 saisons) ; hockey 5.6 (2010s, 10 saisons) puis 6.2 (2020s, 8 saisons) ; nfl 42.3 (2000s, 10 saisons) puis 45.8 (2020s, 7 saisons). Trou de données : baseball sans saison entre 1965 et 2023.
 
 ## an_03_saisonnalite
 
@@ -73,11 +77,14 @@ Méthode : pour chaque sport et saison (saison régulière), écart type des pou
           (un nul compte 0,5). On le compare à l'écart type théorique d'un sport où toutes les équipes auraient
           la même force (racine de 0,25 / nombre de matchs par équipe). balance_ratio = réel / théorique :
           1 = parité parfaite, plus c'est grand plus les écarts de niveau sont marqués.
-Limites : équipes avec moins de 15 matchs écartées ; au moins 8 équipes par saison ; le basket utilise les
+Limites : équipes avec moins de 15 matchs écartées ; au moins 8 équipes par saison ;
+          la dernière saison d'un sport est écartée tant qu'elle est en cours (moins de 80 % des matchs par équipe
+          de la saison précédente) ; à niveau égal entre les équipes, le ratio monte avec le nombre de matchs par
+          équipe (17 en NFL, 82 en NBA) : la comparaison entre sports de calendriers très différents est fragile ; le basket utilise les
           franchises, pas les noms d'équipe.
 ```
 
-**Conclusion (computed):** Ratio d'inégalité entre équipes depuis 2000 (1 = parité parfaite, plus haut = plus inégal) : nfl 1.54 ; hockey 1.69 ; basketball 2.72. Le plus équilibré est nfl.
+**Conclusion (computed):** Ratio d'inégalité entre équipes depuis 2000 (1 = parité parfaite, plus haut = plus inégal ; matchs par équipe et dernière saison entre parenthèses) : nfl 1.54 (16 matchs, jusqu'en 2025) ; hockey 1.71 (78 matchs, jusqu'en 2026) ; basketball 2.72 (81 matchs, jusqu'en 2015). Le plus équilibré est nfl. Exclus (moins de 5 saisons) : baseball (3 saisons depuis 2000). À niveau égal entre les équipes, le ratio monte avec le nombre de matchs par équipe : comparer deux sports avec des calendriers très différents est fragile.
 
 ## an_05_regularite_champions
 
@@ -86,16 +93,22 @@ Model: `dbt/models/analyses/an_05_regularite_champions.sql`
 ```text
 Analyse 05. Régularité des champions.
 Question : un titre est-il souvent gagné par les mêmes ? Combien de saisons de suite au maximum ?
-Méthode : un champion par saison et par compétition : Super Bowl (NFL), World Series (baseball, Lahman),
-          finale NBA (vainqueur du dernier match de séries), Coupe Stanley (idem, hockey, 2010 et après),
-          championnat des pilotes (F1), Wimbledon hommes (tennis).
+Méthode : un champion par saison et par compétition : Super Bowl (NFL), World Series (baseball, Lahman : ligues
+          majeures AL, NL et American Association ; les ligues noires de Lahman sont exclues, elles ont leur
+          propre « World Series » et comptaient 11 saisons à deux champions), finale NBA (vainqueur du dernier
+          match de séries), Coupe Stanley (idem, hockey, 2010 et après), championnat des pilotes (F1),
+          Wimbledon hommes (tennis).
+          top_champions = tous les détenteurs du record de titres (les ex æquo sont listés) ;
           top_share = part des titres du recordman ; repeat_rate = part des saisons où le champion est celui
           de l'année précédente ; longest_streak = plus longue série de titres consécutifs du même champion.
+          distinct_seasons = saisons distinctes (doit être égal à seasons : un seul champion par saison, testé).
 Limites : les saisons sans titre (baseball 1994) sont absentes ; le dernier match de séries sert de finale
-          (vrai pour le basket et le hockey modernes, à vérifier pour les premières saisons de la NBA).
+          (vérifié : le vainqueur a gagné au moins 4 matchs de la série entre les deux finalistes, sinon la
+          saison est écartée comme non terminée) ; une saison F1 n'est comptée que si le dernier tour du
+          calendrier est couru.
 ```
 
-**Conclusion (computed):** Recordman de titres par compétition : nba_finals Celtics 17 sur 69 (25 %) ; nfl_super_bowl NE 6 sur 27 (22 %) ; mlb_world_series NYY 27 sur 137 (20 %) ; nhl_stanley_cup CHI 3 sur 17 (18 %) ; wimbledon_men Roger Federer 8 sur 57 (14 %) ; f1_drivers Lewis Hamilton 7 sur 77 (9 %). La plus longue série de titres consécutifs est de 8 (nba_finals).
+**Conclusion (computed):** Recordman de titres par compétition : nba_finals Celtics 17 sur 69 (25 %) ; nfl_super_bowl NE 6 sur 27 (22 %) ; mlb_world_series NYY 27 sur 126 (21 %) ; nhl_stanley_cup CHI 3 sur 17 (18 %) ; wimbledon_men Roger Federer 8 sur 57 (14 %) ; f1_drivers Lewis Hamilton / Michael Schumacher 7 sur 77 (9 %). La plus longue série de titres consécutifs est de 8 (nba_finals).
 
 ## an_06_age_pic
 
@@ -116,11 +129,14 @@ Populations et mesures :
   f1            taux de podiums, au moins 8 courses, 5 saisons ou plus
   nfl_qb        points fantasy PPR par match, quarterbacks, au moins 8 matchs et 100 passes, 6 saisons ou plus
   nfl_rb        idem, running backs, au moins 8 matchs et 80 courses, 6 saisons ou plus
+          Les saisons à métrique nulle (0 podium en F1, 0 victoire au tennis) sont INCLUSES : les écarter biaiserait
+          l'âge de pic (surtout en F1, où les podiums sont rares). Sont écartés : le baseball avec un OPS nul,
+          la NFL avec zéro point fantasy, et les joueurs dont toute la carrière retenue est à zéro.
 Limites : l'âge du baseball est une année de saison moins l'année de naissance (précision +/- 1 an) ;
           les âges aux extrémités ont peu d'observations et sont écartés par min_obs.
 ```
 
-**Conclusion (computed):** Âge où la performance dépasse le plus la propre moyenne de carrière du joueur : baseball 27 ans (2.7 % au-dessus de sa moyenne) ; f1 27 ans (13.5 % au-dessus de sa moyenne) ; nfl_qb 30 ans (5.4 % au-dessus de sa moyenne) ; nfl_rb 23 ans (10.2 % au-dessus de sa moyenne) ; tennis_atp 25 ans (5.7 % au-dessus de sa moyenne) ; tennis_wta 23 ans (3.6 % au-dessus de sa moyenne).
+**Conclusion (computed):** Âge où la performance dépasse le plus la propre moyenne de carrière du joueur : baseball 27 ans (2.7 % au-dessus de sa moyenne) ; f1 24 ans (37.1 % au-dessus de sa moyenne) ; nfl_qb 30 ans (5.4 % au-dessus de sa moyenne) ; nfl_rb 23 ans (10.2 % au-dessus de sa moyenne) ; tennis_atp 25 ans (5.7 % au-dessus de sa moyenne) ; tennis_wta 23 ans (3.6 % au-dessus de sa moyenne).
 
 ## an_07_favoris
 
@@ -153,7 +169,9 @@ Méthode : saison régulière, tous les matchs avec un score. Un match est "serr
           points), baseball 1 point (un run), hockey 1 point (un but). Sont aussi donnés l'écart relatif moyen
           (écart / total des points) et la part des nuls.
 Limites : le seuil dépend du sport, donc la part de matchs serrés mesure "à un coup de score près", pas une
-          égalité de situation entre sports. Les matchs nuls du baseball et du hockey viennent d'anciennes règles.
+          égalité de situation entre sports. La source hockey ne couvre que 2010 et après, sans nuls
+          (aucun nul n'est à lire comme une ancienne règle) : prolongations et tirs au but y gonflent la part des
+          écarts d'un but. Les rares nuls du baseball viennent d'anciennes règles (parties arrêtées).
 ```
 
 **Conclusion (computed):** Part des matchs décidés par un seul coup de score (3 points NFL et NBA, 1 point baseball et hockey) : hockey 43.7 % ; baseball 28.6 % ; nfl 23.4 % ; basketball 17.3 %.
@@ -181,13 +199,13 @@ Model: `dbt/models/analyses/an_10_f1_pole_et_fiabilite.sql`
 Analyse 10. Formule 1 : la pole et la fiabilité.
 Question : la pole position mène-t-elle toujours à la victoire, et les voitures vont-elles plus souvent au bout ?
 Méthode : par décennie, sur les Grands Prix du championnat du monde. pole_win_rate = courses gagnées par le pilote
-          parti en première ligne de la grille / courses où une pole est enregistrée. finish_rate = part des
-          engagements classés à l'arrivée ou à un tour ou plus (statut Finished ou "+n Lap").
+          parti de la case 1 de la grille (grid = 1, la pole position ; la case 2 de la première ligne n'est pas comptée) / courses où une pole est enregistrée. finish_rate = part des
+          engagements classés à l'arrivée ou à un tour ou plus (statut Finished, "+n Lap(s)" jusqu'en 2022 ou "Lapped" depuis 2023).
 Limites : la grille 1 n'est pas toujours la pole (pénalités de grille) ; les statuts de la source ont
           changé de précision avec le temps.
 ```
 
-**Conclusion (computed):** Formule 1 : part des engagements classés à l'arrivée 50 % dans les années 1950 contre 71 % dans les années 2020 ; le pilote en pole gagne 43 % des courses sur toute la période.
+**Conclusion (computed):** Formule 1 : part des engagements classés à l'arrivée 50 % dans les années 1950 contre 85 % dans les années 2020 ; le pilote en pole gagne 43 % des courses sur toute la période.
 
 ## an_11_cricket_toss_et_batting_first
 
@@ -215,11 +233,14 @@ Question : combien de saisons dure une carrière selon le sport ?
 Méthode : durée = dernière saison - première saison + 1, pour les joueurs dont la carrière est considérée terminée
           (dernière saison au moins 3 ans avant la dernière saison chargée du sport). Populations :
   baseball    joueurs Lahman avec au moins 1 présence au bâton (début et dernier match)
-  tennis_atp, tennis_wta  joueurs du circuit principal avec au moins 20 matchs
+  tennis_atp, tennis_wta  joueurs ayant disputé au moins 20 matchs sur le circuit principal ou les Challengers (WTA : circuit principal seul, la source n'a pas de Challenger)
   f1          pilotes avec au moins 1 course
-  nfl         joueurs avec au moins 1 saison dans les statistiques (1999 et après), premiers matchs depuis 1999
+  nfl         joueurs avec au moins 1 saison dans les statistiques, dont la première saison est postérieure à 1999 (2000 et après)
 Limites : la NFL n'a des statistiques qu'à partir de 1999, donc les carrières commencées avant sont tronquées
-          (le calcul ne garde que celles qui ont débuté en 1999 ou après) ; les joueurs encore actifs sont exclus.
+          (le calcul ne garde que celles qui ont débuté en 2000 ou après) ; les joueurs encore actifs sont exclus.
+          Les seuils d'entrée diffèrent d'un sport à l'autre (1 course en F1, 1 présence au bâton au baseball,
+          20 matchs au tennis, 1 saison NFL) : la durée médiane mesure en partie le seuil, la comparaison entre
+          sports est donc fragile.
 ```
 
-**Conclusion (computed):** Durée médiane de carrière (carrières terminées) : tennis_atp 11.0 saisons (2742 joueurs) ; tennis_wta 10.0 saisons (1513 joueurs) ; baseball 4.0 saisons (20084 joueurs) ; nfl 4.0 saisons (7178 joueurs) ; f1 2.0 saisons (790 joueurs).
+**Conclusion (computed):** Durée médiane de carrière (carrières terminées) : tennis_atp 11.0 saisons (2742 joueurs) ; tennis_wta 10.0 saisons (1513 joueurs) ; baseball 4.0 saisons (20084 joueurs) ; nfl 4.0 saisons (7178 joueurs) ; f1 2.0 saisons (790 joueurs). Les seuils d'entrée diffèrent d'un sport à l'autre (tennis : 20 matchs, circuit principal et Challengers pour l'ATP) : comparaison fragile.

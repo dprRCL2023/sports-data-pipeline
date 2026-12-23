@@ -41,6 +41,12 @@ def render(conclusions: dict[str, str], coverage: list[tuple]) -> str:
         "|---|---:|---|",
     ]
     lines += [f"| {sport} | {rows:,} | {first} to {last} |" for sport, rows, first, last in coverage]
+    lines += [
+        "",
+        "Note: the baseball range is not continuous. Retrosheet game logs for **1966 to 2022 are",
+        "missing** (source unreachable at load time), so \"1871 to 2025\" means seasons 1871-1965 and",
+        "2023-2025 for games. Lahman (yearly statistics) is complete. See the README.",
+    ]
     for path in sorted(MODELS.glob("an_*.sql")):
         lines += ["", f"## {path.stem}", "", f"Model: `dbt/models/analyses/{path.name}`", ""]
         lines += ["```text", header(path), "```", ""]

@@ -54,7 +54,7 @@ commercially, and keep anything derived from them under the same licence.**
   > copyrighted by Retrosheet. Interested parties may contact Retrosheet at
   > www.retrosheet.org.
 
-* Lahman Baseball Database (People, Teams, Batting, Pitching): official release of the SABR
+* Lahman Baseball Database (People, Teams, Batting): official release of the SABR
   Lahman project, read from an unmodified CSV mirror
   (https://github.com/cbwinslow/lahman-database-csv, overridable with `LAHMAN_URL`)
   because the official download needs a browser. Licence: **CC BY-SA 3.0**

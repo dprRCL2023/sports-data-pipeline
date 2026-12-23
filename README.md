@@ -28,7 +28,7 @@ une **application web en lecture seule** (FastAPI), le tout lancé par Docker Co
 * Une **application web** : accueil (volumes, fraîcheur), explorateur par sport, comparateur
   entre sports, analyses, et la page « Comment c'est construit » (schéma, tests dbt et leurs
   résultats, lignage).
-* 339 modèles et tests dbt (jeux synthétiques), 71 tests Python (dont 26 d'intégration).
+* 341 modèles et tests dbt (jeux synthétiques), 74 tests Python (dont 26 d'intégration).
 
 ## Architecture
 
@@ -45,7 +45,7 @@ flowchart LR
     end
     subgraph Airflow
         M[sports_master_daily 05:00] --> D["7 DAG sport<br/>download, load_raw, freshness, dbt_build"]
-        D --> X[dbt_cross_sport] --> A[dbt_analyses] --> Docs[dbt docs] --> P[publish_dbt_metadata]
+        D --> X[dbt_cross_sport] --> P1[publish_dbt_metadata_cross] --> A[dbt_analyses] --> P[publish_dbt_metadata] --> Docs[dbt docs]
     end
     subgraph Warehouse["PostgreSQL 16"]
         R[raw_*: tout en texte, idempotent]
@@ -167,7 +167,9 @@ pas de session côté serveur, et des routes qu'on peut tester une par une (`tes
 Sécurité : rôle PostgreSQL `sports_app` en lecture seule (`default_transaction_read_only`,
 `statement_timeout` de 8 s) qui ne voit que les schémas `marts`, `analyses` et `meta` (ni les
 tables brutes, ni le staging) ; requêtes paramétrées, filtres et colonnes pris dans un
-catalogue fixe, 500 lignes au plus par réponse ; conteneur en lecture seule, utilisateur non
+catalogue fixe, 500 lignes au plus par réponse pour l'exploration et les analyses (5 000 points au plus pour
+`/api/compare` ; `/api/lineage` renvoie le graphe complet, de taille fixe ; `/api/quality/{modèle}`
+200 tests au plus) ; au-delà de 5 requêtes simultanées l'appli répond 503 ; conteneur en lecture seule, utilisateur non
 root, `cap_drop ALL` ; port lié à `127.0.0.1`, pas d'authentification (usage local).
 
 ## Documentation dbt
@@ -182,7 +184,7 @@ Testé pour de vrai, sur le serveur de développement :
 
 * dbt sur **données réelles** des sept sports : `dbt build` complet vert, sauf un avertissement
   attendu (lignes de statistiques de tennis sans match correspondant) ;
-* dbt sur **jeux synthétiques** (7 sports, défauts plantés exprès) : 339 modèles et tests verts ;
+* dbt sur **jeux synthétiques** (7 sports, défauts plantés exprès) : 341 modèles et tests verts ;
 * application démarrée pour de vrai contre PostgreSQL (uvicorn, `curl` sur 127.0.0.1, puis navigateur) :
   accueil, explorateur, comparateur, analyses, « Comment c'est construit » ; le rôle `sports_app`
   refuse l'écriture et la lecture des tables brutes ;
@@ -191,8 +193,9 @@ Testé pour de vrai, sur le serveur de développement :
 
 **Non testé** : Airflow en marche (webserver, scheduler, déclenchement des DAG : seule l'analyse
 statique des 8 DAG a tourné), `docker compose up` complet et construction des images
-(Docker indisponible sur le serveur de développement), les workflows GitHub (CI et Pages) avant
-le premier push. Les commandes que les DAG appellent (ingestion, dbt) ont été exécutées pour de vrai.
+(Docker indisponible sur le serveur de développement), la publication GitHub Pages (workflow `Docs`,
+qui ne se déclenche que sur `main`). Le workflow CI tourne sur chaque pull request : son état se lit
+dans l'onglet Actions du dépôt. Les commandes que les DAG appellent (ingestion, dbt) ont été exécutées pour de vrai.
 
 ## Licence
 
@@ -222,7 +225,7 @@ application** (FastAPI), started with Docker Compose.
   a conclusion sentence **computed by SQL**, never typed by hand: [docs/ANALYSES.md](docs/ANALYSES.md).
 * A **web application**: home (volumes, freshness), per-sport explorer, cross-sport comparison,
   analyses, and a "How it is built" page (diagram, dbt tests and their results, lineage).
-* 339 dbt models and tests (synthetic sets), 71 Python tests (26 of them integration tests).
+* 341 dbt models and tests (synthetic sets), 74 Python tests (26 of them integration tests).
 
 ### Architecture
 
@@ -286,18 +289,21 @@ themselves once the missing seasons are loaded.
 Internet). **Why FastAPI rather than Streamlit**: a lighter image (three Python dependencies), no server-side session, and routes that can be tested one by one. Security: a read-only
 PostgreSQL role (`sports_app`, `default_transaction_read_only`, 8 s statement timeout) that sees
 only `marts`, `analyses` and `meta` (no raw or staging table); parameterised queries with
-filters and columns taken from a fixed catalogue; at most 500 rows per response; read-only
+filters and columns taken from a fixed catalogue; at most 500 rows per response for exploration and
+analyses (at most 5,000 points for `/api/compare`; `/api/lineage` returns the whole graph, whose size is
+fixed; `/api/quality/{model}` at most 200 tests); beyond 5 simultaneous requests the app answers 503; read-only
 container, non-root user, `cap_drop ALL`; port bound to `127.0.0.1`, no authentication (local use).
 
 ### Tested / not tested
 
 Tested for real on the development server: full `dbt build` on **real data** for the seven sports
-(green, with one expected warning), on **synthetic data** with planted defects (339 models and
+(green, with one expected warning), on **synthetic data** with planted defects (341 models and
 tests green), the application started against PostgreSQL (uvicorn, `curl`, then a browser; the
 read-only role refuses writes and raw tables), ruff, unit and integration tests.
 **Not tested**: Airflow actually running (only static analysis of the 8 DAGs), a full
 `docker compose up` including image builds (no Docker on the development server), the GitHub
-workflows (CI and Pages) before the first push.
+Pages publication (`Docs` workflow, triggered on `main` only). The CI workflow runs on every pull
+request: read its state in the repository's Actions tab.
 
 ### Layout
 

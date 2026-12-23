@@ -1,0 +1,16 @@
+# Keep secrets, downloaded data and local state out of every Docker build context.
+.env
+.env.*
+!.env.example
+data/
+.git/
+.venv/
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+*.csv
+*.TXT
+*.zip
