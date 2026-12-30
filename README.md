@@ -180,7 +180,8 @@ root, `cap_drop ALL` ; port lié à `127.0.0.1`, pas d'authentification (usage l
 ## Documentation dbt
 
 Localement : `cd dbt && dbt docs generate && dbt docs serve`. En ligne : le workflow
-`.github/workflows/docs.yml` publie la documentation dbt sur GitHub Pages à chaque push sur `main`
+`Docs` (`.github/workflows/docs.yml`) publie la documentation dbt sur GitHub Pages ; il se déclenche
+à chaque push sur `main` ou manuellement (`workflow_dispatch`), pas sur une pull request
 (jeux synthétiques, aucun secret). **Activation, une seule fois** : `Settings > Pages > Source: GitHub Actions`.
 
 ## Ce qui est testé, et ce qui ne l'est pas
@@ -198,9 +199,33 @@ Testé pour de vrai, sur le serveur de développement :
 
 **Non testé** : Airflow en marche (webserver, scheduler, déclenchement des DAG : seule l'analyse
 statique des 8 DAG a tourné), `docker compose up` complet et construction des images
-(Docker indisponible sur le serveur de développement), la publication GitHub Pages (workflow `Docs`,
-qui ne se déclenche que sur `main`). Le workflow CI tourne sur chaque pull request : son état se lit
-dans l'onglet Actions du dépôt. Les commandes que les DAG appellent (ingestion, dbt) ont été exécutées pour de vrai.
+(Docker indisponible sur le serveur de développement), la publication GitHub Pages (workflow `Docs`).
+Les commandes que les DAG appellent (ingestion, dbt) ont été exécutées pour de vrai.
+
+### Les quatre jobs de la CI
+
+Le workflow `CI` (`.github/workflows/ci.yml`) se déclenche sur les pull requests et les push sur
+`main`. Dans l'onglet Actions, ses jobs portent ces identifiants :
+
+| Job | Rôle |
+| --- | --- |
+| `lint-and-unit` | ruff, compilation Python, tests unitaires sans base ni réseau, validation `docker compose config`, analyse statique des DAG |
+| `dags-import` | installation d'Airflow 2.11.0, puis vrai import de tous les DAG (sans les exécuter) |
+| `dbt-build` | intégration sur PostgreSQL 16 avec données synthétiques : chargement, idempotence, dbt et sa documentation (sans publication), test de l'application et de son rôle en lecture seule |
+| `app-image` | construction de l'image Docker de l'application web |
+
+Contrôle local rapide, depuis la racine, avec Python 3.12, les dépendances de
+`requirements-dev.txt` installées et `APP_INTEGRATION` non définie :
+
+```bash
+ruff check .
+python -m compileall -q ingestion airflow scripts tests app
+pytest -q
+python scripts/check_dags_static.py
+```
+
+Ce sous-ensemble de `lint-and-unit` n'équivaut pas à la CI : il omet notamment la validation
+Compose, l'import réel des DAG, l'intégration PostgreSQL et la construction de l'image.
 
 ## Licence
 
