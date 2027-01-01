@@ -202,7 +202,7 @@ statique des 8 DAG a tourné), `docker compose up` complet et construction des i
 (Docker indisponible sur le serveur de développement), la publication GitHub Pages (workflow `Docs`).
 Les commandes que les DAG appellent (ingestion, dbt) ont été exécutées pour de vrai.
 
-### Les quatre jobs de la CI
+### Les cinq jobs de la CI
 
 Le workflow `CI` (`.github/workflows/ci.yml`) se déclenche sur les pull requests et les push sur
 `main`. Dans l'onglet Actions, ses jobs portent ces identifiants :
@@ -211,7 +211,8 @@ Le workflow `CI` (`.github/workflows/ci.yml`) se déclenche sur les pull request
 | --- | --- |
 | `lint-and-unit` | ruff, compilation Python, tests unitaires sans base ni réseau, validation `docker compose config`, analyse statique des DAG |
 | `dags-import` | installation d'Airflow 2.11.0, puis vrai import de tous les DAG (sans les exécuter) |
-| `dbt-build` | intégration sur PostgreSQL 16 avec données synthétiques : chargement, idempotence, dbt et sa documentation (sans publication), test de l'application et de son rôle en lecture seule |
+| `dbt-build` | intégration sur PostgreSQL 16 avec données synthétiques : chargement, idempotence, dbt et sa documentation (sans publication) |
+| `app-smoke` | sur son propre entrepôt synthétique : test de l'application et de son rôle en lecture seule |
 | `app-image` | construction de l'image Docker de l'application web |
 
 Contrôle local rapide, depuis la racine, avec Python 3.12, les dépendances de
