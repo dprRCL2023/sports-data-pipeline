@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# On a pull request, a new push cancels the previous run. Runs on main are never cancelled.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   lint-and-unit:
     runs-on: ubuntu-latest
@@ -64,7 +69,7 @@ jobs:
           - 5432:5432
         options: >-
           --health-cmd "pg_isready -U sports -d warehouse"
-          --health-interval 5s --health-timeout 5s --health-retries 10
+          --health-interval 2s --health-timeout 5s --health-retries 25
     env:
       WAREHOUSE_HOST: 127.0.0.1
       WAREHOUSE_PORT: "5432"
@@ -108,7 +113,8 @@ jobs:
           (cd dbt && dbt build --vars '{volume_profile: synthetic}')
           python scripts/publish_dbt_metadata.py dbt/target
           python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 &
-          sleep 5
+          # wait until the server listens (at most 30 s) instead of a fixed pause
+          for _ in $(seq 150); do (exec 3<>/dev/tcp/127.0.0.1/8000) 2>/dev/null && break; sleep 0.2; done
           for path in /api/health /api/overview /api/quality /api/lineage /api/analyses /api/explore/nfl/saisons /; do
             curl -sf "http://127.0.0.1:8000$path" > /dev/null || { echo "FAILED: $path"; exit 1; }
           done
